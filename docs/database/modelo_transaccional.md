@@ -77,7 +77,7 @@ Registra las reposiciones de combustible realizadas en los tanques.
 El modelo está representado en los siguientes archivos:
 
 - `modelo_transaccional.drawio`: diagrama editable.
-- `modelo_transacciona.png`: imagen exportada del diagrama.
+- `modelo_transaccional.png`: imagen exportada del diagrama.
 
 ## 6. Validación
 
