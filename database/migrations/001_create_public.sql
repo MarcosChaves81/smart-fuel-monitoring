@@ -1,8 +1,8 @@
-DROP TABLE IF EXISTS public.refueling_events CASCADE;
-DROP TABLE IF EXISTS public.measurements CASCADE;
-DROP TABLE IF EXISTS public.sensors CASCADE;
-DROP TABLE IF EXISTS public.tanks CASCADE;
-DROP TABLE IF EXISTS public.locations CASCADE;
+-- DROP TABLE IF EXISTS public.refueling_events CASCADE;
+-- DROP TABLE IF EXISTS public.measurements CASCADE;
+-- DROP TABLE IF EXISTS public.sensors CASCADE;
+-- DROP TABLE IF EXISTS public.tanks CASCADE;
+-- DROP TABLE IF EXISTS public.locations CASCADE;
 
 BEGIN;
 
