@@ -110,6 +110,8 @@ Una estación puede albergar muchos tanques. Un tanque puede tener muchos sensor
 - `docs/database/modelo_transaccional.png`: imagen de consulta.
 - `docs/database/modelo_transaccional.md`: este diccionario y decisiones.
 
-**Pendiente antes del merge:** aprobación de los nombres finales, SQL US-05 alineado, prueba limpia de cinco tablas y verificación de que el DER y el diccionario tienen los mismos campos que PostgreSQL.
+**Estado de US-04:** Modelo transaccional actualizado a cinco entidades. DER y diccionario alineados con las decisiones de diseño acordadas.
+
+**Próximo paso:** Adaptar y probar la migración SQL de US-05 conforme a este modelo. La implementación y sus pruebas se revisarán en el PR correspondiente a US-05.
 
 **Esta actualización es una propuesta preparada para revisión.** No implica que la migración US-05 ni los seeds US-06 ya estén implementados o validados.
