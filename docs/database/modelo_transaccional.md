@@ -1,277 +1,115 @@
-# US-04 — Diseño del modelo de datos transaccional
+# US-04 — Modelo de datos transaccional (actualización propuesta)
 
 **Proyecto:** Smart Fuel Monitoring  
-**Sprint:** 1 — Entorno y Base de Datos  
-**Historia de usuario:** US-04  
-**Base de datos:** `smart_fuel_db`  
-**Esquema:** `public`  
-**Estado:** Diseño realizado, pendiente de validación final del equipo.
-
----
+**Sprint:** 1
+**Base:** `smart_fuel_db` — esquema `public`
+**Estado:** propuesta de actualización del diseño por incorporación de estaciones georreferenciadas. Requiere revisión antes del merge.
 
 ## 1. Objetivo
 
-Diseñar el modelo de datos transaccional del sistema Smart Fuel Monitoring, que permitirá registrar información sobre tanques de combustible, sensores, mediciones y eventos de reposición.
+Definir el contrato de datos que implementará US-05 y utilizará US-06. Se conservan el modelo de mediciones y las relaciones originales; se agrega una entidad para representar estaciones geográficas. Los datos operativos de combustible serán **sintéticos**.
 
-El objetivo de esta historia es definir la estructura de la base de datos antes de implementarla en PostgreSQL.
+## 2. Entidades y diccionario de datos
 
-El modelo contiene cuatro entidades:
+Las cinco tablas deben ser coherentes entre el DER, el SQL y los scripts que insertan datos. `IDENTITY` significa que PostgreSQL genera automáticamente la clave primaria.
 
-1. `tanks`: tanques de combustible.
-2. `sensors`: sensores asociados a los tanques.
-3. `measurements`: mediciones realizadas por los sensores.
-4. `refueling_events`: eventos de reposición de combustible.
+### `locations` — Estaciones de servicio (nueva)
 
-Las tablas se implementarán posteriormente mediante SQL en la US-05.
-
----
-
-## 2. Diccionario de datos
-
-### 2.1. Tabla `tanks`
-
-Almacena la información principal de los tanques de combustible que serán monitoreados.
-
-| Campo | Tipo de dato propuesto | Descripción |
-|---|---|---|
-| `tank_id` | INTEGER | Identificador único del tanque. Clave primaria (PK). |
-| `name` | VARCHAR(100) | Nombre del tanque. |
-| `capacity_liters` | NUMERIC(10,2) | Capacidad máxima del tanque, expresada en litros. |
-| `location` | VARCHAR(100) | Ubicación del tanque. |
-
-**Ejemplo:** un tanque llamado "Tanque 1", ubicado en "Estación A", con capacidad de 10.000 litros.
-
-### 2.2. Tabla `sensors`
-
-Registra los sensores asociados a los tanques.
-
-| Campo | Tipo de dato propuesto | Descripción |
-|---|---|---|
-| `sensor_id` | INTEGER | Identificador único del sensor. Clave primaria (PK). |
-| `tank_id` | INTEGER | Identificador del tanque al que pertenece. Clave foránea (FK). |
-| `sensor_type` | VARCHAR(50) | Tipo de sensor utilizado. |
-| `status` | VARCHAR(20) | Estado del sensor. |
-
-**Ejemplo:** el sensor 1 pertenece al tanque 1, mide el nivel de combustible y se encuentra activo.
-
-### 2.3. Tabla `measurements`
-
-Almacena las mediciones registradas por los sensores.
-
-| Campo | Tipo de dato propuesto | Descripción |
-|---|---|---|
-| `measurement_id` | INTEGER | Identificador único de la medición. Clave primaria (PK). |
-| `sensor_id` | INTEGER | Identificador del sensor que realizó la medición. Clave foránea (FK). |
-| `measured_at` | TIMESTAMPTZ | Fecha y hora en que se realizó la medición, con información de zona horaria. |
-| `level_liters` | NUMERIC(10,2) | Cantidad de combustible registrada, expresada en litros. |
-
-**Ejemplo:** el sensor 1 registra una medición de 7.500 litros el 24 de noviembre de 2026 a las 10:00.
-
-### 2.4. Tabla `refueling_events`
-
-Registra los eventos de reposición de combustible realizados en los tanques.
-
-| Campo | Tipo de dato propuesto | Descripción |
-|---|---|---|
-| `event_id` | INTEGER | Identificador único del evento de reposición. Clave primaria (PK). |
-| `tank_id` | INTEGER | Identificador del tanque que recibió combustible. Clave foránea (FK). |
-| `event_at` | TIMESTAMPTZ | Fecha y hora en que ocurrió la reposición. |
-| `liters_added` | NUMERIC(10,2) | Cantidad de combustible agregada, expresada en litros. |
-
-**Ejemplo:** el tanque 1 recibe una reposición de 2.000 litros.
-
----
-
-## 3. Relaciones entre las entidades
-
-El modelo contiene tres relaciones principales.
-
-### 3.1. Relación entre `tanks` y `sensors`
-
-**Cardinalidad:** uno a muchos (1:N).
-
-Un tanque puede tener varios sensores asociados, pero cada sensor pertenece a un único tanque.
-
-- Clave primaria: `tanks.tank_id`
-- Clave foránea: `sensors.tank_id`
-
-### 3.2. Relación entre `sensors` y `measurements`
-
-**Cardinalidad:** uno a muchos (1:N).
-
-Un sensor puede generar muchas mediciones a lo largo del tiempo, pero cada medición corresponde a un único sensor.
-
-- Clave primaria: `sensors.sensor_id`
-- Clave foránea: `measurements.sensor_id`
-
-### 3.3. Relación entre `tanks` y `refueling_events`
-
-**Cardinalidad:** uno a muchos (1:N).
-
-Un tanque puede recibir múltiples reposiciones de combustible, pero cada evento de reposición corresponde a un único tanque.
-
-- Clave primaria: `tanks.tank_id`
-- Clave foránea: `refueling_events.tank_id`
-
-### Resumen de relaciones
-
-| Tabla origen | Cardinalidad | Tabla relacionada | Clave foránea |
+| Campo | Tipo | Reglas | Finalidad |
 |---|---|---|---|
-| `tanks` | 1:N | `sensors` | `sensors.tank_id` |
-| `sensors` | 1:N | `measurements` | `measurements.sensor_id` |
-| `tanks` | 1:N | `refueling_events` | `refueling_events.tank_id` |
+| `location_id` | INTEGER | PK, IDENTITY | Identificador de la estación |
+| `name` | TEXT | NOT NULL, UNIQUE | Nombre de estación |
+| `address` | TEXT | opcional | Dirección informativa |
+| `latitude` | NUMERIC(9,6) | NOT NULL, CHECK -90 a 90 | Latitud WGS84 |
+| `longitude` | NUMERIC(9,6) | NOT NULL, CHECK -180 a 180 | Longitud WGS84 |
 
----
+### `tanks` — Tanques
 
-## 4. Decisiones de diseño
+| Campo | Tipo | Reglas | Finalidad |
+|---|---|---|---|
+| `tank_id` | INTEGER | PK, IDENTITY | Identificador del tanque |
+| `tank_code` | TEXT | NOT NULL, UNIQUE | Código que identifica el tanque |
+| `capacity_liters` | NUMERIC(12,2) | NOT NULL, CHECK > 0 | Capacidad máxima en litros |
+| `location_id` | INTEGER | NOT NULL, FK → `locations.location_id` | Estación a la que pertenece |
 
-Se acordaron las siguientes decisiones para mantener un modelo sencillo, comprensible y adecuado al alcance del proyecto.
+Se sustituye el campo de texto `location` por una clave foránea. Se adopta `tank_code` del SQL de US-05 en reemplazo de `name`; es una decisión de compatibilidad que debe quedar aprobada por el equipo.
 
-### 4.1. Base de datos
+### `sensors` — Sensores
 
-Se utilizará PostgreSQL como sistema gestor de bases de datos.
+| Campo | Tipo | Reglas | Finalidad |
+|---|---|---|---|
+| `sensor_id` | INTEGER | PK, IDENTITY | Identificador del sensor |
+| `tank_id` | INTEGER | NOT NULL, FK → `tanks.tank_id` | Tanque asociado |
+| `sensor_code` | TEXT | NOT NULL, UNIQUE | Código identificador del sensor |
+| `sensor_type` | VARCHAR(50) | **NOT NULL, pendiente en SQL US-05** | Tipo de sensor (por ejemplo, `level`) |
+| `status` | VARCHAR(20) | opcional, **pendiente en SQL US-05** | Estado del sensor, por ejemplo `active` |
 
-La base de datos tendrá el nombre `smart_fuel_db`.
+**Decisión:** se conserva `sensor_type` y `status` del diseño original US-04; el SQL recibido de US-05 deberá incorporarlos para ser coherente con este DER. No se agrega validación compleja sobre estados para el MVP.
 
-### 4.2. Separación de esquemas
+### `measurements` — Mediciones
 
-Las tablas transaccionales estarán almacenadas en el esquema `public`.
+| Campo | Tipo | Reglas | Finalidad |
+|---|---|---|---|
+| `measurement_id` | BIGINT | PK, IDENTITY | Identificador de medición |
+| `sensor_id` | INTEGER | NOT NULL, FK → `sensors.sensor_id` | Sensor que midió |
+| `measured_at` | TIMESTAMPTZ | NOT NULL, UNIQUE compuesto con `sensor_id` | Fecha y hora |
+| `level_liters` | NUMERIC(12,2) | NOT NULL, CHECK >= 0 | Nivel de combustible en litros |
 
-En una etapa posterior se incorporará el esquema `analytics`, destinado al almacenamiento de métricas y datos preparados para análisis.
+Restricción adicional: `UNIQUE(sensor_id, measured_at)`. Rechaza mediciones del mismo sensor con la misma marca de tiempo; US-10 debe contemplar el rechazo en origen y no prometer conservar esos duplicados en esta tabla.
 
-Ambos esquemas pertenecerán a la misma base de datos PostgreSQL.
+### `refueling_events` — Reposiciones
 
-### 4.3. Almacenamiento del nivel de combustible
+| Campo | Tipo | Reglas | Finalidad |
+|---|---|---|---|
+| `refueling_id` | BIGINT | PK, IDENTITY | Identificador de la reposición |
+| `tank_id` | INTEGER | NOT NULL, FK → `tanks.tank_id` | Tanque al que se carga |
+| `refueled_at` | TIMESTAMPTZ | NOT NULL, UNIQUE compuesto con `tank_id` | Fecha y hora |
+| `liters_added` | NUMERIC(12,2) | NOT NULL, CHECK > 0 | Volumen agregado |
 
-La tabla `measurements` almacenará el nivel de combustible en litros mediante el campo `level_liters`.
+Restricción adicional: `UNIQUE(tank_id, refueled_at)`. Se adoptan los nombres del SQL US-05 (`refueling_id`, `refueled_at`) en lugar de `event_id`, `event_at`, previa aceptación del equipo.
 
-El porcentaje de llenado se calculará posteriormente a partir de la capacidad del tanque.
+## 3. Relaciones (1:N)
 
-**Fórmula:**
-
-`Porcentaje de llenado = (nivel actual en litros / capacidad del tanque) × 100`
-
-Por ejemplo, un tanque con capacidad de 10.000 litros y una medición de 7.500 litros tiene un nivel de llenado del 75 %.
-
-### 4.4. Datos simulados
-
-Durante el proyecto se utilizarán datos sintéticos para representar el comportamiento de los sensores y las reposiciones de combustible.
-
-No se utilizarán datos operativos reales de YPF.
-
-### 4.5. Alcance del Sprint 1
-
-En la US-04 se realiza únicamente el diseño del modelo.
-
-La creación de tablas, claves y restricciones mediante SQL corresponde a la US-05.
-
-El simulador Python, el proceso ETL y las tablas analíticas se desarrollarán en historias posteriores.
-
----
-
-## 5. Restricciones principales del modelo
-
-Las restricciones permiten conservar la integridad de los datos y evitar registros inconsistentes.
-
-En esta historia se documentan las restricciones propuestas. Su implementación mediante SQL se realizará en la US-05.
-
-### 5.1. Restricciones de `tanks`
-
-| Campo | Restricción propuesta | Justificación |
+| Entidad padre | Entidad hija | Clave foránea |
 |---|---|---|
-| `tank_id` | PRIMARY KEY | Cada tanque debe tener un identificador único. |
-| `name` | NOT NULL | Todo tanque debe tener un nombre. |
-| `capacity_liters` | NOT NULL | La capacidad es necesaria para calcular métricas. |
-| `capacity_liters` | CHECK mayor que 0 | Un tanque debe tener capacidad positiva. |
+| `locations` | `tanks` | `tanks.location_id` |
+| `tanks` | `sensors` | `sensors.tank_id` |
+| `sensors` | `measurements` | `measurements.sensor_id` |
+| `tanks` | `refueling_events` | `refueling_events.tank_id` |
 
-### 5.2. Restricciones de `sensors`
+Una estación puede albergar muchos tanques. Un tanque puede tener muchos sensores y recibir muchas reposiciones. Un sensor puede producir muchas mediciones.
 
-| Campo | Restricción propuesta | Justificación |
-|---|---|---|
-| `sensor_id` | PRIMARY KEY | Cada sensor debe tener un identificador único. |
-| `tank_id` | NOT NULL | Todo sensor debe estar asociado a un tanque. |
-| `tank_id` | FOREIGN KEY | El tanque asociado debe existir en `tanks`. |
-| `sensor_type` | NOT NULL | Es necesario identificar qué tipo de sensor realiza las mediciones. |
+## 4. Decisiones y límites del MVP
 
-### 5.3. Restricciones de `measurements`
+- PostgreSQL almacena la fuente transaccional en `public`; `analytics` se construye luego como datos derivados.
+- `level_liters` es el dato original. `level_pct = level_liters / capacity_liters * 100` se calcula después; **no se almacena en el OLTP**.
+- La temperatura puede generarse en el simulador, pero el modelo transaccional actual **no tiene campo de temperatura**.
+- El `CHECK (level_liters >= 0)` no controla que el nivel no supere la capacidad de un tanque. Esa validación corresponde a la carga/US-10.
+- Coordenadas de estaciones: ubicaciones reales si se dispone de fuentes confiables; niveles, consumos y reposiciones **sintéticos**, nunca datos operativos de YPF.
+- El mapa de estaciones es una mejora de visualización futura y no bloquea el MVP.
 
-| Campo | Restricción propuesta | Justificación |
-|---|---|---|
-| `measurement_id` | PRIMARY KEY | Cada medición debe tener un identificador único. |
-| `sensor_id` | NOT NULL | Toda medición debe identificar el sensor de origen. |
-| `sensor_id` | FOREIGN KEY | El sensor debe existir en `sensors`. |
-| `measured_at` | NOT NULL | Toda medición necesita una fecha y hora. |
-| `level_liters` | NOT NULL | El nivel de combustible es el dato principal de la medición. |
-| `level_liters` | CHECK mayor o igual que 0 | No se admiten niveles negativos. |
+## 5. Cambios respecto de la US-04 original
 
-### 5.4. Restricciones de `refueling_events`
+1. Se agrega la entidad `locations` con `location_id`, nombre, dirección y coordenadas.
+2. Se reemplaza el antiguo campo `tanks.location` por la FK `tanks.location_id`.
+3. Se adopta `tanks.tank_code` como identificador legible en lugar de `tanks.name`.
+4. Se incorpora `sensors.sensor_code` y se **conservan** `sensors.sensor_type` (obligatorio) y `sensors.status` (opcional).
+5. Se adoptan `refueling_id` y `refueled_at` de la implementación de US-05.
+6. Se reflejan los tipos y restricciones de US-05, incluida la unicidad de mediciones y reposiciones por instante.
 
-| Campo | Restricción propuesta | Justificación |
-|---|---|---|
-| `event_id` | PRIMARY KEY | Cada reposición debe tener un identificador único. |
-| `tank_id` | NOT NULL | Toda reposición debe corresponder a un tanque. |
-| `tank_id` | FOREIGN KEY | El tanque debe existir en `tanks`. |
-| `event_at` | NOT NULL | Es necesario conocer cuándo ocurrió la reposición. |
-| `liters_added` | NOT NULL | Toda reposición debe registrar la cantidad agregada. |
-| `liters_added` | CHECK mayor que 0 | Una reposición debe incorporar una cantidad positiva de combustible. |
+## 6. Impacto en las historias
 
-### 5.5. Validaciones futuras
+- **US-05:** agregar `sensor_type VARCHAR(50) NOT NULL` y `status VARCHAR(20)` a `CREATE TABLE public.sensors`; asegurar que las pruebas y el README describan la versión final.
+- **US-06:** insertar **primero `locations`**, luego `tanks`, `sensors`, `measurements` y `refueling_events`; proporcionar `sensor_type` en cada sensor.
+- **US-07/08:** utilizar los nombres efectivos de las columnas y respetar claves foráneas, capacidad y tiempos únicos.
+- **US-09/10/18:** utilizar `locations` para agrupar tanques por estación; mantener controles de calidad separados de la fuente.
 
-En etapas posteriores se podrán incorporar controles adicionales, como detectar mediciones superiores a la capacidad del tanque, registros duplicados o variaciones inusuales del nivel de combustible.
+## 7. Entregables y comprobación de coherencia
 
-Estos controles pertenecen a las historias de calidad de datos y procesamiento, por lo que no se implementarán en la US-04.
+- `docs/database/modelo_transaccional.drawio`: diagrama editable.
+- `docs/database/modelo_transaccional.png`: imagen de consulta.
+- `docs/database/modelo_transaccional.md`: este diccionario y decisiones.
 
----
+**Pendiente antes del merge:** aprobación de los nombres finales, SQL US-05 alineado, prueba limpia de cinco tablas y verificación de que el DER y el diccionario tienen los mismos campos que PostgreSQL.
 
-## 6. Diagrama entidad-relación
-
-El modelo transaccional se encuentra representado mediante un diagrama entidad-relación elaborado en diagrams.net.
-
-Los archivos se almacenan en `docs/database/`:
-
-- `modelo_transaccional.drawio`: diagrama editable.
-- `modelo_transaccional.png`: imagen exportada del diagrama.
-- `modelo_transaccional.md`: diccionario de datos y documentación del diseño.
-
-El diagrama muestra las cuatro entidades, sus campos, claves primarias, claves foráneas y las relaciones de cardinalidad 1:N.
-
----
-
-## 7. Criterios de aceptación de la US-04
-
-Los siguientes criterios corresponden a la historia de usuario definida para el Sprint 1.
-
-- [x] Quedan definidos los campos iniciales de las cuatro entidades.
-- [x] Se identifican las claves primarias.
-- [x] Se identifican las claves foráneas.
-- [x] Se documentan las relaciones y cardinalidades.
-- [x] Se registran las restricciones principales del modelo.
-- [ ] El modelo es revisado y validado por el equipo.
-- [x] El diagrama y el diccionario de datos quedan guardados en `docs/database/`.
-
-**Nota:** los criterios marcados representan el trabajo realizado y documentado. La revisión final debe confirmar que los archivos del repositorio coinciden con este documento.
-
----
-
-## 8. Validación del equipo
-
-Antes de cerrar la US-04, otro integrante del equipo deberá revisar:
-
-- Que las cuatro tablas estén correctamente representadas.
-- Que los campos del diagrama coincidan con el diccionario de datos.
-- Que las claves primarias y foráneas sean correctas.
-- Que las tres relaciones 1:N estén correctamente dibujadas.
-- Que las restricciones principales sean coherentes con los datos que almacenará cada tabla.
-- Que los archivos estén disponibles en el repositorio.
-
-Las observaciones o correcciones deberán registrarse antes de aprobar el Pull Request.
-
----
-
-## 9. Resultado de la historia
-
-La US-04 entrega el diseño documentado de la base de datos transaccional de Smart Fuel Monitoring.
-
-Este diseño servirá como referencia para la **US-05 — Implementar el modelo de datos en PostgreSQL**, donde se crearán las tablas y sus restricciones mediante SQL.
-
-**Estado final:** pendiente de revisión cruzada, aprobación e integración a `develop`.
+**Esta actualización es una propuesta preparada para revisión.** No implica que la migración US-05 ni los seeds US-06 ya estén implementados o validados.
