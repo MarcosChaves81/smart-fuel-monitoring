@@ -15,14 +15,13 @@ Modelo de referencia: `docs/database/`.
 
 - PostgreSQL en funcionamiento.
 - Migración US-05 ejecutada correctamente.
-- Tablas vacías y contadores de identidad iniciados en 1.
+- Tablas vacías y secuencias SERIAL iniciadas en 1.
 
 ### Archivo SQL
 
 `database/seeds/01_seed_test_data.sql`
 
-Abrir el archivo desde el Query Tool de pgAdmin y ejecutarlo
-sobre la base de datos de prueba.
+Ejecutar el archivo SQL mediante pgAdmin o psql sobre una base de prueba vacía, después de ejecutar la migración US-05.
 
 El script utiliza una transacción (BEGIN y COMMIT)
 para evitar cargas parciales en caso de error.
@@ -81,8 +80,7 @@ TRUNCATE public.refueling_events,
 RESTART IDENTITY;
 ```
 
-Este comando permite volver a ejecutar el script de prueba
-con los contadores de identidad reiniciados.
+Este comando permite volver a ejecutar el script de prueba con las secuencias SERIAL reiniciadas.
 
 ## 5. Limitaciones y propuestas de mejora
 
