@@ -1,1 +1,1 @@
-Hola!
+# Las dependencias de Python se agregaran en Sprint 2.
