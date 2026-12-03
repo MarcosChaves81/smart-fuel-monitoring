@@ -7,7 +7,7 @@
 BEGIN;
 
 CREATE TABLE public.locations (
-  location_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  location_id SERIAL PRIMARY KEY,
   name text NOT NULL UNIQUE,
   address text,
   latitude numeric(9,6) NOT NULL CHECK (latitude BETWEEN -90 AND 90),
@@ -15,20 +15,22 @@ CREATE TABLE public.locations (
 );
 
 CREATE TABLE public.tanks (
-  tank_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tank_id SERIAL PRIMARY KEY,
   tank_code text NOT NULL UNIQUE,
   capacity_liters numeric(12,2) NOT NULL CHECK (capacity_liters > 0),
   location_id integer NOT NULL REFERENCES public.locations(location_id)
 );
 
 CREATE TABLE public.sensors (
-  sensor_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  sensor_id SERIAL PRIMARY KEY,
   tank_id integer NOT NULL REFERENCES public.tanks(tank_id),
-  sensor_code text NOT NULL UNIQUE
+  sensor_code text NOT NULL UNIQUE,
+  sensor_type VARCHAR(50) NOT NULL,
+  status VARCHAR(20)
 );
 
 CREATE TABLE public.measurements (
-  measurement_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  measurement_id SERIAL PRIMARY KEY,
   sensor_id integer NOT NULL REFERENCES public.sensors(sensor_id),
   measured_at timestamptz NOT NULL,
   level_liters numeric(12,2) NOT NULL CHECK (level_liters >= 0),
@@ -36,7 +38,7 @@ CREATE TABLE public.measurements (
 );
 
 CREATE TABLE public.refueling_events (
-  refueling_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  refueling_id SERIAL PRIMARY KEY,
   tank_id integer NOT NULL REFERENCES public.tanks(tank_id),
   refueled_at timestamptz NOT NULL,
   liters_added numeric(12,2) NOT NULL CHECK (liters_added > 0),

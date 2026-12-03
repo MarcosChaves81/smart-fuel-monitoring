@@ -1,119 +1,53 @@
-# database/
+# database
 
-Esquema de base de datos de **Smart Fuel Monitoring** (PostgreSQL 16).
+Esquema de base de datos de Smart Fuel Monitoring (PostgreSQL 16).
 
-## Contenido
+## Estructura
 
-```
 database/
-└── migrations/
-    └── 001_create_public.sql   # crea las 5 tablas del esquema public
-```
+├── migrations/
+│   └── 001_create_public.sql
+└── README.md
 
 ## Prerrequisitos
 
-- PostgreSQL 16 (por ejemplo, el contenedor `postgres:16` del `docker-compose.yml`).
-- Una **base de datos vacía** (por ejemplo `smart_fuel_lab`).
-- Un usuario con permisos DDL sobre esa base (en los ejemplos, `fuel_user`).
-- No ejecutar sobre bases de producción.
+- PostgreSQL 16 (contenedor postgres:16 de docker-compose.yml con .env configurado).
+- Base de datos vacía para pruebas de laboratorio (por ejemplo, smart_fuel_us05_juan).
+- Usuario con permisos DDL sobre la base de laboratorio.
+- No ejecutar sobre bases de producción ni reutilizar smart_fuel_db para repetir migraciones.
 
-## Cómo ejecutar la migración
+## Ejecución en PowerShell sobre una base nueva
 
-1. Levantar PostgreSQL:
+docker compose up -d
+docker compose ps
 
-   ```bash
-   docker compose up -d
-   ```
+$db = "smart_fuel_us05_juan"
+docker compose exec -T postgres psql -U fuel_user -d postgres -c "CREATE DATABASE $db;"
 
-2. Crear una base limpia:
-
-   ```bash
-   docker exec <contenedor_postgres> psql -U fuel_user -d postgres \
-     -c "CREATE DATABASE smart_fuel_lab;"
-   ```
-
-3. Ejecutar la migración (frena en el primer error):
-
-   ```bash
-   docker exec -i <contenedor_postgres> psql -U fuel_user -d smart_fuel_lab \
-     -v ON_ERROR_STOP=1 < database/migrations/001_create_public.sql
-   ```
-
-   Debe terminar en `COMMIT` sin errores.
+docker cp .\database\migrations\001_create_public.sql postgres:/tmp/us05.sql
+docker compose exec -T postgres psql -U fuel_user -d $db -v ON_ERROR_STOP=1 -f /tmp/us05.sql
 
 ## Verificación
 
-Tablas creadas (deben ser 5):
+$db = "smart_fuel_us05_juan"
+docker compose exec -T postgres psql -U fuel_user -d $db -c "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name;"
+docker compose exec -T postgres psql -U fuel_user -d $db -c "\d public.sensors"
 
-```bash
-docker exec <contenedor_postgres> psql -U fuel_user -d smart_fuel_lab -c \
-"SELECT table_name FROM information_schema.tables
- WHERE table_schema='public' ORDER BY table_name;"
-```
+## Modelo y campos
 
-Resultado esperado: `locations`, `measurements`, `refueling_events`, `sensors`, `tanks`.
+- locations: estaciones georreferenciadas (location_id, name, address, latitude, longitude).
+- tanks: tanques por estación (tank_id, tank_code, capacity_liters, location_id).
+- sensors: sensores por tanque (sensor_id, tank_id, sensor_code, sensor_type VARCHAR(50) NOT NULL, status VARCHAR(20)).
+- measurements: mediciones por sensor (measurement_id, sensor_id, measured_at, level_liters) con UNIQUE (sensor_id, measured_at).
+- refueling_events: cargas de combustible por tanque (refueling_id, tank_id, refueled_at, liters_added) con UNIQUE (tank_id, refueled_at).
 
-Claves primarias, foráneas y únicas:
+## Claves primarias, integridad y orden
 
-```bash
-docker exec <contenedor_postgres> psql -U fuel_user -d smart_fuel_lab -c \
-"SELECT table_name, constraint_type, constraint_name
- FROM information_schema.table_constraints
- WHERE table_schema='public'
-   AND constraint_type IN ('PRIMARY KEY','FOREIGN KEY','UNIQUE')
- ORDER BY table_name, constraint_type;"
-```
-
-## Modelo
-
-El esquema tiene **5 tablas**. `locations` se agregó a pedido del administrador
-del proyecto para asociar cada tanque a su sede (estación de servicio) con
-coordenadas exactas.
-
-| Tabla | Descripción |
-|---|---|
-| `locations` | Estaciones de servicio: nombre, dirección opcional, latitud y longitud (WGS84). |
-| `tanks` | Tanques de combustible. Cada uno pertenece a una estación (`location_id`). |
-| `sensors` | Sensores instalados en un tanque (`tank_id`). |
-| `measurements` | Mediciones de nivel (litros) de un sensor en un instante. |
-| `refueling_events` | Cargas de combustible (litros agregados) de un tanque en un instante. |
-
-```mermaid
-erDiagram
-    locations ||--o{ tanks : "tiene"
-    tanks ||--o{ sensors : "tiene"
-    sensors ||--o{ measurements : "registra"
-    tanks ||--o{ refueling_events : "recibe"
-```
-
-### Reglas de integridad
-
-- **PK:** cada tabla tiene un identificador autogenerado (`GENERATED ALWAYS AS IDENTITY`).
-- **FK:** `tanks.location_id`, `sensors.tank_id`, `measurements.sensor_id` y
-  `refueling_events.tank_id` deben apuntar a una fila existente.
-- **UNIQUE:** `locations.name`, `tanks.tank_code`, `sensors.sensor_code`,
-  `(sensor_id, measured_at)` en `measurements` y `(tank_id, refueled_at)` en
-  `refueling_events`.
-- **CHECK:** capacidad > 0, nivel >= 0, litros cargados > 0, latitud entre -90 y 90,
-  longitud entre -180 y 180.
-
-### Orden de creación
-
-`locations` → `tanks` → `sensors` → `measurements` / `refueling_events`.
-Cada tabla se crea después de las que referencia.
+- Las 5 tablas usan SERIAL PRIMARY KEY. En measurement_id y refueling_id esto pasa de BIGINT a INTEGER respecto al borrador previo; coordinar este cambio con US-04 antes del merge final.
+- Restricciones activas: FOREIGN KEY, UNIQUE, NOT NULL y CHECK.
+- Orden de creación y carga: locations -> tanks -> sensors -> measurements y refueling_events.
 
 ## Limitaciones
 
-- **La migración no es idempotente:** está pensada para ejecutarse una sola vez
-  sobre una base vacía. Para repetirla, recrear la base:
-
-  ```bash
-  docker exec <contenedor_postgres> psql -U fuel_user -d postgres \
-    -c "DROP DATABASE IF EXISTS smart_fuel_lab;"
-  docker exec <contenedor_postgres> psql -U fuel_user -d postgres \
-    -c "CREATE DATABASE smart_fuel_lab;"
-  ```
-
-- `measurements.level_liters` no se valida contra `tanks.capacity_liters`: la
-  capacidad está en otra tabla y un `CHECK` solo ve su propia fila. Esa validación
-  queda para la capa de carga de datos o un trigger.
+- La migración no es idempotente: se ejecuta una vez sobre una base vacía, sin borrar datos. Para otra prueba limpia, crear una base con otro nombre.
+- CHECK (level_liters >= 0) no valida contra tanks.capacity_liters; ese control corresponde a carga/calidad o triggers posteriores.
