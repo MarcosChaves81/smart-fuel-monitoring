@@ -3,7 +3,7 @@
 -- Proyecto: Smart Fuel Monitoring
 -- Requisito: ejecutar previamente la migración US-05.
 -- Ejecutar sobre una base de prueba vacía
--- con los contadores de identidad iniciados en 1.
+-- con las secuencias SERIAL iniciadas en 1.
 -- Los datos son sintéticos.
 
 BEGIN;
@@ -25,11 +25,11 @@ VALUES
 
 -- 3. Sensores vinculados a los tanques
 INSERT INTO public.sensors
-    (tank_id, sensor_code)
+    (tank_id, sensor_code, sensor_type)
 VALUES
-    (1, 'S-001'),
-    (2, 'S-002'),
-    (3, 'S-003');
+    (1, 'S-001', 'level'),
+    (2, 'S-002', 'level'),
+    (3, 'S-003', 'level');
 
 -- 4. Mediciones de combustible
 INSERT INTO public.measurements
