@@ -6,11 +6,10 @@ CREATE TABLE analytics.dim_tank (
   tank_id integer PRIMARY KEY,
   tank_code text NOT NULL UNIQUE,
   capacity_liters numeric(12,2) NOT NULL CHECK (capacity_liters > 0),
-  location_id integer,
-  location_name text,
-  latitude numeric(9,6),
-  longitude numeric(9,6),
-  fuel_type text
+  location_id integer NOT NULL,
+  location_name text NOT NULL,
+  latitude numeric(9,6) NOT NULL,
+  longitude numeric(9,6) NOT NULL
 );
 
 CREATE TABLE analytics.dim_date (
@@ -29,9 +28,9 @@ CREATE TABLE analytics.fact_measurements (
   level_liters numeric(12,2) NOT NULL CHECK (level_liters >= 0),
   level_pct numeric(5,2) CHECK (level_pct BETWEEN 0 AND 100),
   delta_liters numeric(12,2),
-  consumption_liters numeric(12,2) CHECK (consumption_liters >= 0),
-  is_refueling boolean,
-  status text,
+  estimated_consumption_liters numeric(12,2) CHECK (estimated_consumption_liters >= 0),
+  refill_detected boolean,
+  quality_flag text,
   UNIQUE (tank_id, measured_at)
 );
 
@@ -46,8 +45,8 @@ CREATE TABLE analytics.fact_refueling (
 
 COMMENT ON SCHEMA analytics IS 'Capa analitica (Gold) con modelo dimensional autonomo.';
 COMMENT ON TABLE analytics.dim_tank IS 'Dimension de tanques y ubicacion asociada para analisis.';
-COMMENT ON TABLE analytics.dim_date IS 'Dimension de calendario para agregaciones temporales.';
-COMMENT ON TABLE analytics.fact_measurements IS 'Hechos de mediciones de nivel y consumo por tanque.';
+COMMENT ON TABLE analytics.dim_date IS 'Dimension de calendario para agregaciones temporales (DOW: 0=domingo a 6=sabado).';
+COMMENT ON TABLE analytics.fact_measurements IS 'Hechos de mediciones de nivel y consumo estimado por tanque.';
 COMMENT ON TABLE analytics.fact_refueling IS 'Hechos de eventos de reposicion de combustible por tanque.';
 
 COMMIT;
