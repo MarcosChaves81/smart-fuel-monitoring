@@ -231,3 +231,7 @@ __marimo__/
 datasets/bronze/*.csv
 
 datasets/validated/
+
+# Exportaciones locales de Gold (US-12)
+exports/*.sql
+exports/*.sha256
