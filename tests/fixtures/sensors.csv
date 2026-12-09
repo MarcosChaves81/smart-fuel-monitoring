@@ -1,0 +1,2 @@
+sensor_id,tank_id,sensor_code,sensor_type,status
+1,1,SENS-001,ULTRASONIC_LEVEL,ACTIVE

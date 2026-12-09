@@ -45,6 +45,18 @@ CREATE TABLE public.refueling_events (
   UNIQUE (tank_id, refueled_at)
 );
 
+-- Propuesta: nueva migracion SQL, nombre a acordar con el equipo.
+CREATE TABLE IF NOT EXISTS public.quality_incidents (
+batch_id text NOT NULL,
+event_type text NOT NULL CHECK (event_type IN ('medicion','reposicion')),
+source_row bigint NOT NULL,
+source_id integer,
+tank_id integer,
+event_at timestamptz,
+reason text NOT NULL,
+PRIMARY KEY (batch_id, event_type, source_row)
+);
+
 -- Documentación
 COMMENT ON TABLE public.locations IS 'Estaciones de servicio donde hay tanques instalados.';
 COMMENT ON COLUMN public.locations.latitude IS 'Latitud en grados decimales (WGS84, EPSG:4326). Rango -90 a 90.';
