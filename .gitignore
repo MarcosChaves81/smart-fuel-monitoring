@@ -229,3 +229,5 @@ __marimo__/
 # Secretos locales
 .env
 datasets/bronze/*.csv
+
+datasets/validated/
