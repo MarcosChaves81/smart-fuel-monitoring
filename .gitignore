@@ -232,7 +232,7 @@ datasets/bronze/*.csv
 
 datasets/validated/
 
-
-database/scripts/05_transform_gold.sql
-tests/us11_fixture.sql
-tests/us11_verify.sql
+# Vamos a versionar estos archivos asi que los comento
+# database/scripts/05_transform_gold.sql
+# tests/us11_fixture.sql
+# tests/us11_verify.sql
