@@ -49,10 +49,19 @@ Resultado: `ERROR: division by zero` y, luego del error, `fact_measurements` con
 Se insertó una lectura nueva en Silver de ensayo (tanque 1, 04/01/2026 00:00 -03, 7200 L) y se reconstruyó Gold: 10 mediciones, 4 días, 1 reposición, consumo utilizable 1900 L (la fila nueva aporta 200 L, flag OK). Evidencia: `02-repeticion-actualizacion.png`.
 
 ## Histórico
-Pendiente (segunda etapa): restaurar el dump de Silver en una base vacía, aplicar las cuatro tablas Gold, ejecutar el mismo SQL y el verificador.
-Esperado sin nuevos lotes: 152 tanques, 365 días, 221.920 mediciones, 3.266 reposiciones, 152 `FIRST_READING` y controles en 0.
-Referencia de Silver (validado por Marcos el 09/12/2026): 225.528 registros, 0 incidencias en el histórico.
-Resultado real: <COMPLETAR al ejecutar>. Evidencia: `03-historico-gold.png`.
+Base utilizada: `smart_fuel_us11_history`, restaurada con `pg_restore` desde el dump de Silver entregado por Marcos (generado el 09/12/2026 a las 22:36, hora argentina). Se ejecutó el mismo `05_transform_gold.sql` y `us11_verify.sql`, sin cambios de código.
+
+Silver restaurado (225.528 registros): locations 38, tanks 152, sensors 152, measurements 221.920, refueling_events 3.266, quality_incidents 0.
+
+Transformación: terminó en `COMMIT` con `INSERT` de 152 tanques, 365 días, 3.266 reposiciones y 221.920 mediciones.
+
+Verificación de Gold:
+- `dim_tank` 152, `dim_date` 365, `fact_measurements` 221.920, `fact_refueling` 3.266.
+- Flags: `FIRST_READING` 152 (una por tanque) y `OK` 221.768. No hay GAP, conflictos ni balances negativos.
+- Consumo utilizable (suma de intervalos `OK`): 80.269.037,45 L. No es el consumo total real: es solo la suma de los intervalos confiables.
+- `metricas_invalidas` 0, `fechas_incorrectas` 0, `incidencias_sin_atribucion` 0.
+
+Evidencias: `historico-01-restauracion.png`, `historico-02-transformacion.png`, `historico-03-verificacion.png`.
 
 ## Limitaciones
 - La suma de consumo de intervalos `OK` no es el consumo total real: los demás intervalos quedan en NULL.
@@ -63,5 +72,5 @@ Resultado real: <COMPLETAR al ejecutar>. Evidencia: `03-historico-gold.png`.
 
 ## Dependencias y validador
 - Requiere US-08, US-09 y US-10 integradas.
-- Validación de Silver: 09/12/2026. Commit del validador usado en las pruebas del equipo: `fee29f2`.
+- Validación e ingesta histórica de Silver: 09/12/2026. Validador US-10: commit `fee29f2`. Correcciones US-08: commit `54a84bd`.
 - `quality_incidents` está dentro de `001_create_public.sql` en esta rama. La migración independiente `002_create_quality_incidents.sql` ya fue validada en US-08; su integración definitiva se resuelve con el equipo antes del merge. Esta rama no la modifica.
