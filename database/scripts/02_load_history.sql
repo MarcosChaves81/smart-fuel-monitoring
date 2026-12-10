@@ -3,9 +3,12 @@
 \cd /tmp/us08
 
 BEGIN;
+-- zona horaria IANA correspondiente a Corrientes.
+SET LOCAL TIME ZONE 'America/Argentina/Cordoba';
 
 LOCK TABLE public.locations, public.tanks, public.sensors,
-        public.measurements, public.refueling_events
+        public.measurements, public.refueling_events,
+        public.quality_incidents
     IN SHARE ROW EXCLUSIVE MODE;
 
 -- Guardia: solo cargar sobre una base vacía
@@ -15,7 +18,8 @@ BEGIN
     OR EXISTS (SELECT 1 FROM public.tanks)
     OR EXISTS (SELECT 1 FROM public.sensors)
     OR EXISTS (SELECT 1 FROM public.measurements)
-    OR EXISTS (SELECT 1 FROM public.refueling_events) THEN
+    OR EXISTS (SELECT 1 FROM public.refueling_events)
+    OR EXISTS (SELECT 1 FROM public.quality_incidents) THEN
     RAISE EXCEPTION 'La base no está vacía; cancelar carga';
     END IF;
 END $$;
@@ -26,6 +30,39 @@ END $$;
 \copy public.sensors(sensor_id,tank_id,sensor_code,sensor_type,status) FROM 'sensors.csv' CSV HEADER
 \copy public.measurements(sensor_id,measured_at,level_liters) FROM 'measurements.csv' CSV HEADER
 \copy public.refueling_events(tank_id,refueled_at,liters_added) FROM 'refueling_events.csv' CSV HEADER
+
+-- Tabla temporal para recibir las incidencias de US-10.
+CREATE TEMP TABLE st_quality_incidents (
+    event_type text,
+    source_row bigint,
+    source_id integer,
+    tank_id integer,
+    event_at timestamptz,
+    reason text
+) ON COMMIT DROP;
+
+-- Cargar las incidencias generadas por el validador.
+\copy st_quality_incidents(event_type,source_row,source_id,tank_id,event_at,reason) FROM 'incidencias_gold.csv' CSV HEADER
+
+-- Almacenar las incidencias identificando el lote de origen.
+INSERT INTO public.quality_incidents (
+    batch_id,
+    event_type,
+    source_row,
+    source_id,
+    tank_id,
+    event_at,
+    reason
+)
+SELECT
+    :'batch_id',
+    event_type,
+    source_row,
+    source_id,
+    tank_id,
+    event_at,
+    reason
+FROM st_quality_incidents;
 
 
 DO $$

@@ -230,3 +230,6 @@ __marimo__/
 .env
 datasets/bronze/*.csv
 datasets/incremental/*.csv
+
+# Datos generados por la validacion de calidad.
+datasets/validated/
