@@ -228,3 +228,8 @@ __marimo__/
 
 # Secretos locales
 .env
+datasets/bronze/*.csv
+datasets/incremental/*.csv
+
+# Datos generados por la validacion de calidad.
+datasets/validated/
