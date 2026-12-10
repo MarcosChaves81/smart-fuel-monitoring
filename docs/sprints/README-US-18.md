@@ -1,4 +1,4 @@
-# US-18 — Construir dashboard analítico en Metabase
+﻿# US-18 — Construir dashboard analítico en Metabase
 
 ## Objetivo
 
@@ -100,17 +100,130 @@ Completar la configuración inicial de Metabase.
 | [05-verificacion-permisos-silver.png](US-18/05-verificacion-permisos-silver.png) | Verificación preliminar de seguridad. |
 | [06-persistencia-metabase.png](US-18/06-persistencia-metabase.png) | Persistencia después del reinicio. |
 
-## 7. Actividades pendientes
 
-- Asignar y verificar los permisos de lectura sobre analytics.
-- Conectar Metabase con smart_fuel_db.
-- Construir las consultas SQL y visualizaciones.
-- Configurar los indicadores y filtros.
-- Validar la integración con Gold.
-- Completar las pruebas y la documentación.
+## 7. Dashboard definitivo
+
+Nombre: Smart Fuel Monitoring.
+
+Base de datos local: smart_fuel_us08_review.
+Esquema: analytics.
+Usuario de consulta: metabase_reader (solo lectura).
+
+El dashboard se organiza en tres secciones:
+
+- Panorama general de la red.
+- Analisis historico interactivo.
+- Calidad y confiabilidad de los datos.
+
+Incluye indicadores, mapa geografico, estado operativo
+por estacion y tanque, consumo estimado y reposiciones.
+
+## 8. Indicadores validados
+
+| Indicador | Resultado |
+|---|---:|
+| Estaciones | 38 |
+| Tanques | 152 |
+| Mediciones | 221920 |
+| Reposiciones | 3266 |
+| Dias de historico | 365 |
+| Stock conocido (L) | 3006534.21 |
+| Ocupacion ponderada | 56.5% |
+| Tanques criticos | 0 |
+| Tanques sin datos validos | 0 |
+| Consumo estimado acumulado (L) | 80269037.45 |
+
+Ultima medicion: 30/11/2026 - 18:00 (hora argentina).
+
+## 9. Reglas de negocio
+
+- Stock: ultima medicion valida de cada tanque.
+- Ocupacion: stock dividido por capacidad conocida.
+- Critico: nivel inferior al 20%.
+- Intermedio: nivel entre 20% y menos de 80%.
+- Cargado: nivel igual o superior al 80%.
+- Sin datos: ausencia de mediciones validas.
+- READING_CONFLICT se excluye del calculo de stock.
+- El consumo solamente utiliza intervalos con flag OK.
+
+Los filtros de estacion y tanque afectan el detalle
+operativo y el analisis historico.
+El filtro de periodo afecta solo el analisis historico.
+
+## 10. Pruebas realizadas
+
+| Prueba | Resultado |
+|---|---|
+| Integracion con Gold | OK |
+| Indicadores contrastados mediante SQL | OK |
+| Permisos de solo lectura | OK |
+| Filtros interactivos | OK |
+| Independencia del panorama general | OK |
+| Persistencia tras reiniciar Metabase | OK |
+| Integracion incremental | OK |
+| Generacion del respaldo | OK |
+
+## 11. Validacion incremental
+
+Prueba realizada sobre la base independiente
+smart_fuel_us18_incremental.
+
+Se incorporo una nueva medicion sintetica y se ejecutaron
+los procesos existentes de US-10, US-08 y US-11.
+
+| Indicador | Antes | Despues |
+|---|---:|---:|
+| Mediciones | 221920 | 221921 |
+| Dias | 365 | 366 |
+| Stock (L) | 3006534.21 | 3006234.21 |
+| Consumo (L) | 80269037.45 | 80269337.45 |
+
+Metabase reflejo correctamente el nuevo stock y la fecha
+de la ultima medicion al consultar la base de prueba.
+
+El historico original no fue modificado.
+
+## 12. Respaldo y despliegue
+
+Se genero un respaldo de metabase_app mediante pg_dump
+en formato CUSTOM.
+
+El archivo se conserva fuera del repositorio porque
+puede contener informacion sensible.
+
+Para el despliegue en EC2:
+
+- Utilizar la misma version de Metabase.
+- Restaurar Gold y la base de aplicacion por separado.
+- Configurar los usuarios y credenciales.
+- Adaptar la conexion de Metabase a Gold.
+- Verificar el funcionamiento del dashboard.
+
+La restauracion efectiva queda pendiente del Sprint 4.
+
+## 13. Alcance y limitaciones
+
+Proyecto exclusivamente academico con datos sinteticos.
+No representa informacion operativa real de YPF.
+
+La actualizacion se realiza por lotes, no mediante streaming.
+La fecha visible corresponde a la ultima medicion registrada,
+no al momento de ejecucion de la transformacion.
+
+El dashboard muestra el volumen de las reposiciones.
+La cantidad de eventos se verifico mediante SQL.
 
 ## Estado
 
-En desarrollo. Configuración inicial de Metabase completada.
+Implementacion local y pruebas funcionales completadas
+el 10/12/2026.
 
-La integración definitiva depende de las US-09 y US-11.
+Pendiente de revision y merge a develop.
+
+## Evidencias finales de integracion
+
+| Evidencia | Descripcion |
+|---|---|
+| [10-validacion-indicadores-gold.png](US-18/10-validacion-indicadores-gold.png) | Indicadores contrastados con PostgreSQL. |
+| [11-persistencia-dashboard.png](US-18/11-persistencia-dashboard.png) | Dashboard conservado tras el reinicio. |
+| [13-actualizacion-metabase.png](US-18/13-actualizacion-metabase.png) | Actualizacion incremental reflejada en Metabase. |

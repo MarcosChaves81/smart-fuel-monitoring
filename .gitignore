@@ -238,3 +238,6 @@ datasets/validated/
 # database/scripts/05_transform_gold.sql
 # tests/us11_fixture.sql
 # tests/us11_verify.sql
+
+# Dataset temporal de prueba US-18
+datasets/incremental/us18_test/
