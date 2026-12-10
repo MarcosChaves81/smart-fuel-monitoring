@@ -240,3 +240,4 @@ tests/us11_verify.sql
 # Exportaciones locales de Gold (US-12)
 exports/*.sql
 exports/*.sha256
+exports/*.dump
