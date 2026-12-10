@@ -89,7 +89,7 @@ Hashes SHA256 verificados antes y despues de la ejecucion con `Get-FileHash` y `
 
 ## Evidencia 04 — Auditoria en `public` (`database/scripts/04_audit_silver.sql`)
 
-Tras ejecutar `database/migrations/001_create_public.sql` y cargar los CSV validados de `datasets/validated/historico/` sobre `smart_fuel_us10`:
+Tras ejecutar las migraciones `001_create_public.sql` y `002_create_quality_incidents.sql` y cargar los CSV validados de `datasets/validated/historico/` sobre `smart_fuel_us10`:
 
 Conteo de filas en `public`:
 
@@ -165,14 +165,14 @@ Get-ChildItem $out
 ## Entrega a US-08 / US-11 y ubicacion de salidas completas
 
 - **Salidas completas (fuera de Git por `.gitignore`):** se generan al ejecutar `database/scripts/03_validate_bronze.sql` y se conservan localmente en `datasets/validated/prueba/` (lote sintetico), `datasets/validated/lote_real/` (salidas directas del historico) y `datasets/validated/historico/` (maestros originales de Bronze + eventos aceptados).
-- **Entrega a US-08 (carga a Silver):** el directorio `datasets/validated/historico/` contiene los 5 CSV listos (`locations.csv`, `tanks.csv`, `sensors.csv`, `measurements.csv`, `refueling_events.csv`) para ejecutar la carga historica sobre una base vacia con `001_create_public.sql` aplicada.
+- **Entrega a US-08 (carga a Silver):** el directorio `datasets/validated/historico/` debe contener los 6 CSV (`locations.csv`, `tanks.csv`, `sensors.csv`, `measurements.csv`, `refueling_events.csv`, `incidencias_gold.csv`) para ejecutar la carga historica sobre una base vacia con las migraciones 001 y 002 aplicadas.
 - **Comunicacion a US-11 (capa Gold):** las filas separadas en `rechazos_mediciones.csv` y `rechazos_reposiciones.csv` (incluidos eventuales conflictos `Q02_CONFLICTO`) no se imputan ni se reemplazan por cero; US-11 debe tratar las lecturas faltantes marcando los intervalos como no confiables.
 
 ## Contrato de Incidencias (Integración con US-08 y US-11)
 
 Para que las métricas de Gold no se calculen sobre datos falsos, se implementó un quinto archivo de salida: `incidencias_gold.csv`.
 
-- **Estructura:** contiene las columnas `event_type`, `source_row`, `source_id`, `tank_id`, `event_at` (en UTC) y `reason` (el motivo del rechazo).
-- **Persistencia (US-08):** Matías deberá cargar este archivo en la tabla `public.quality_incidents` (cuya migración ya se incluye en esta rama) en la misma transacción que carga los datos válidos. El `batch_id` debe ser único por lote.
+- **Estructura:** contiene las columnas `event_type`, `source_row`, `source_id`, `tank_id`, `event_at` (fecha con zona horaria) y `reason` (motivo del rechazo).
+- **Persistencia (US-08):** las incidencias se cargan en `public.quality_incidents`, creada mediante `002_create_quality_incidents.sql`, en la misma transaccion que los datos validos. Cada lote nuevo tiene un `batch_id` diferente, que se conserva durante los reintentos.
 - **Uso en Gold (US-11):** Milton debe consultar esta tabla. Si hay una reposición rechazada en un intervalo, el consumo estimado debe ser `NULL`, no cero. Si hay una lectura contradictoria, no debe tratarse como un dato 100% confiable.
 - **Prueba de integración:** Se validó que el archivo se exporta correctamente y que un intervalo afectado (ej. reposición rechazada el 01/01/2026) es detectado con un `SELECT EXISTS` como verdadero (`t`).
