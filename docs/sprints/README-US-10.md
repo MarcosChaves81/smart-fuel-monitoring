@@ -113,8 +113,66 @@ Controles de calidad sobre `public` (todos con `0` incidencias):
 | reposiciones_huerfanas | 0 |
 | reposiciones_invalidas_o_nulas | 0 |
 
+## Evidencia 05 — Prueba de datos no finitos (Q05)
+
+Se ejecutó el validador sobre un lote ampliado de fixtures (`tests/fixtures_q05/`) que incluye valores `NaN`, `Infinity` e `-Infinity` para comprobar la regla `Q05_NO_FINITO`.
+
+- **Mediciones:** 14 filas de entrada. 3 `ACEPTADO`, 11 rechazadas (4 de ellas por regla `Q05_NO_FINITO`).
+- **Reposiciones:** 8 filas de entrada. 1 `ACEPTADO`, 7 rechazadas (1 de ellas por regla `Q05_NO_FINITO`).
+- **Incidencias generadas para Gold:** 16 relevantes.
+
+*Nota:* Los valores no finitos fueron descartados correctamente y no llegaron a las tablas de salida.
+
+## Acuerdo de Zona Horaria (Timezone)
+
+- **Zona horaria confirmada:** Todos los timestamps en los CSV de Bronze corresponden a la zona horaria **`America/Argentina/Cordoba` (UTC-3)**.
+- **Interpretación durante la carga (US-08 / Silver):** El cargador debe aplicar explícitamente `AT TIME ZONE 'America/Argentina/Cordoba'` (o usar `SET LOCAL TIME ZONE` en la transacción) para convertir los `timestamp` sin zona del archivo original a `timestamptz` (timestamp with time zone) en la base de datos. Ejemplo verificado: `2026-01-01 06:00:00` local se convierte en `2026-01-01 09:00:00 UTC`.
+- **Agrupación por día en Gold (US-11):** Para obtener la fecha de negocio correcta y agrupar por día, se debe convertir el `timestamptz` de vuelta a la zona local antes de extraer la fecha: `(measured_at AT TIME ZONE 'America/Argentina/Cordoba')::date`.
+
+## 🛠️ Procedimiento de ejecución (Reproducible)
+
+Para que cualquier integrante del equipo pueda ejecutar la validación sobre un nuevo lote de datos, se debe seguir este procedimiento en la terminal (PowerShell) desde la raíz del repositorio.
+
+```powershell
+# Elegir origen y una carpeta de salida nueva en cada ejecucion.
+$in = "tests/fixtures"
+$out = "datasets/validated/fran_original"
+# Crear las rutas internas que utiliza el validador.
+docker compose exec postgres mkdir -p /tmp/us10/in /tmp/us10/out
+if ($LASTEXITCODE -ne 0) { throw "Fallo mkdir" }
+# Copiar los cuatro CSV sin cambiar los originales.
+foreach ($f in @('tanks.csv','sensors.csv','measurements.csv',
+'refueling_events.csv')) {
+docker cp "$in/$f" "postgres:/tmp/us10/in/$f"
+if ($LASTEXITCODE -ne 0) { throw "Fallo copia" }
+}
+# Eliminar solo las salidas anteriores de este directorio de prueba.
+docker compose exec postgres sh -c 'rm -f /tmp/us10/out/*.csv'
+if ($LASTEXITCODE -ne 0) { throw "Fallo limpieza" }
+# Ejecutar el SQL. La variable source_tz se usara en la correccion 2.
+Get-Content -Raw -Encoding UTF8 database/scripts/03_validate_bronze.sql |
+docker compose exec -T postgres psql -U fuel_user -d $db `
+-v ON_ERROR_STOP=1 -v source_tz=America/Argentina/Cordoba -P pager=off
+if ($LASTEXITCODE -ne 0) { throw "Fallo validacion; no usar salidas" }
+# Guardar resultados solo si la ejecucion termino bien.
+New-Item -ItemType Directory -Path datasets/validated -Force | Out-Null
+New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
+docker cp postgres:/tmp/us10/out/. "$out/"
+if ($LASTEXITCODE -ne 0) { throw "Fallo copia de salida" }
+Get-ChildItem $out
+```
+
 ## Entrega a US-08 / US-11 y ubicacion de salidas completas
 
 - **Salidas completas (fuera de Git por `.gitignore`):** se generan al ejecutar `database/scripts/03_validate_bronze.sql` y se conservan localmente en `datasets/validated/prueba/` (lote sintetico), `datasets/validated/lote_real/` (salidas directas del historico) y `datasets/validated/historico/` (maestros originales de Bronze + eventos aceptados).
 - **Entrega a US-08 (carga a Silver):** el directorio `datasets/validated/historico/` contiene los 5 CSV listos (`locations.csv`, `tanks.csv`, `sensors.csv`, `measurements.csv`, `refueling_events.csv`) para ejecutar la carga historica sobre una base vacia con `001_create_public.sql` aplicada.
 - **Comunicacion a US-11 (capa Gold):** las filas separadas en `rechazos_mediciones.csv` y `rechazos_reposiciones.csv` (incluidos eventuales conflictos `Q02_CONFLICTO`) no se imputan ni se reemplazan por cero; US-11 debe tratar las lecturas faltantes marcando los intervalos como no confiables.
+
+## Contrato de Incidencias (Integración con US-08 y US-11)
+
+Para que las métricas de Gold no se calculen sobre datos falsos, se implementó un quinto archivo de salida: `incidencias_gold.csv`.
+
+- **Estructura:** contiene las columnas `event_type`, `source_row`, `source_id`, `tank_id`, `event_at` (en UTC) y `reason` (el motivo del rechazo).
+- **Persistencia (US-08):** Matías deberá cargar este archivo en la tabla `public.quality_incidents` (cuya migración ya se incluye en esta rama) en la misma transacción que carga los datos válidos. El `batch_id` debe ser único por lote.
+- **Uso en Gold (US-11):** Milton debe consultar esta tabla. Si hay una reposición rechazada en un intervalo, el consumo estimado debe ser `NULL`, no cero. Si hay una lectura contradictoria, no debe tratarse como un dato 100% confiable.
+- **Prueba de integración:** Se validó que el archivo se exporta correctamente y que un intervalo afectado (ej. reposición rechazada el 01/01/2026) es detectado con un `SELECT EXISTS` como verdadero (`t`).

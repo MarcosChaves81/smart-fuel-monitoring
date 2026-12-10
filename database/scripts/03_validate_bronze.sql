@@ -2,6 +2,9 @@
 \encoding UTF8
 
 BEGIN;
+-- Seteamos la zona horaria.
+SET LOCAL TIME ZONE :'source_tz';
+SHOW TIME ZONE;
 
 -- BLOQUE A: Maestros temporales
 CREATE TEMP TABLE st_tanks (
@@ -121,6 +124,45 @@ SELECT
   END AS estado
 FROM base_r b
 LEFT JOIN dup_r d USING (tank_id, refueled_at);
+
+-- BLOQUE D2: comparar mediciones con Silver.
+UPDATE resultado_m AS r
+SET estado = CASE
+WHEN r.level_liters = m.level_liters THEN 'Q02_REPETIDO_SILVER'
+ELSE 'Q02_CONFLICTO_SILVER'
+END
+FROM public.measurements AS m
+WHERE r.estado = 'ACEPTADO'
+AND m.sensor_id = r.sensor_id
+AND m.measured_at = (r.measured_at AT TIME ZONE :'source_tz');
+-- Hacer lo mismo para reposiciones.
+UPDATE resultado_r AS r
+SET estado = CASE
+WHEN r.liters_added = s.liters_added THEN 'Q02_REPETIDO_SILVER'
+ELSE 'Q02_CONFLICTO_SILVER'
+END
+FROM public.refueling_events AS s
+WHERE r.estado = 'ACEPTADO'
+AND s.tank_id = r.tank_id
+AND s.refueled_at = (r.refueled_at AT TIME ZONE :'source_tz');
+
+-- Normalizar rechazos relevantes para US-11.
+CREATE TEMP TABLE gold_incidents ON COMMIT DROP AS
+SELECT 'medicion'::text AS event_type, r.fila AS source_row,
+  r.sensor_id AS source_id, s.tank_id,
+  CASE WHEN isfinite(r.measured_at)
+    THEN r.measured_at AT TIME ZONE :'source_tz' END AS event_at,
+  r.estado AS reason
+FROM resultado_m r LEFT JOIN st_sensors s USING (sensor_id)
+WHERE r.estado NOT IN ('ACEPTADO','Q02_REPETIDO','Q02_REPETIDO_SILVER')
+UNION ALL
+SELECT 'reposicion', r.fila, r.tank_id, t.tank_id,
+  CASE WHEN isfinite(r.refueled_at)
+    THEN r.refueled_at AT TIME ZONE :'source_tz' END,
+  r.estado
+FROM resultado_r r LEFT JOIN st_tanks t USING (tank_id)
+WHERE r.estado NOT IN ('ACEPTADO','Q02_REPETIDO','Q02_REPETIDO_SILVER');
+\copy gold_incidents TO '/tmp/us10/out/incidencias_gold.csv' CSV HEADER
 
 -- BLOQUE E: Exportar y contar
 \copy (SELECT sensor_id, measured_at, level_liters FROM resultado_m WHERE estado = 'ACEPTADO' ORDER BY fila) TO '/tmp/us10/out/measurements.csv' CSV HEADER
