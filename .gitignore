@@ -239,5 +239,13 @@ datasets/validated/
 # tests/us11_fixture.sql
 # tests/us11_verify.sql
 
+database/scripts/05_transform_gold.sql
+tests/us11_fixture.sql
+tests/us11_verify.sql
+
+# Exportaciones locales de Gold (US-12)
+exports/*.sql
+exports/*.sha256
+exports/*.dump
 # Dataset temporal de prueba US-18
 datasets/incremental/us18_test/
