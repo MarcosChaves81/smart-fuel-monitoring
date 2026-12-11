@@ -49,3 +49,18 @@ Se validaron 11 escenarios controlados en memoria mediante CTE `VALUES` (sin `IN
 
 ## Evidencias adjuntas
 * `docs/sprints/US-20/01-validacion-y-ejecucion.png`: ejecución de los 11 casos de prueba `VALUES` y consulta sobre `smart_fuel_db`.
+
+### 3. Perfil estadístico de respaldo en Gold (`smart_fuel_db`)
+Para sustentar cuantitativamente la ausencia de alertas activas e históricas (`0` filas devueltas), se analizaron los márgenes operativos reales de las `221.920` mediciones de `analytics.fact_measurements`:
+
+| Métrica evaluada en Gold | Resultado | Relación con el umbral |
+| :--- | :---: | :--- |
+| Stock actual mínimo (152 tanques) | `22,06 %` | Por encima del límite crítico (`< 20,00 %`) |
+| Stock actual promedio / máximo | `56,11 %` / `92,49 %` | Operación estable en toda la red |
+| Caída neta promedio (`218.502` intervalos `OK`) | `1,05 pp` | Consumo regular entre lecturas |
+| Caída neta máxima histórica (`OK` sin reposición) | `2,51 pp` | Muy por debajo del umbral de alerta (`>= 20,00 pp`) |
+| Registros excluidos por filtro (`3.266` reposiciones + `152` `FIRST_READING`) | `3.418 filas` | Correctamente aislados para evitar falsos positivos |
+
+## Visualización independiente en Metabase (Opcional)
+* Se creó la pregunta SQL independiente **`US-20 — Alertas de anomalías`** conectada a `analytics` mediante el usuario de solo lectura `metabase_reader`, reutilizando la instancia única de Metabase (`v0.65.7.4`) sin modificar el dashboard operativo aprobado en US-18 ni sumar costos en AWS Free Tier.
+* **Evidencia:** `docs/sprints/US-20/02-metabase-alertas.png` (consulta `06_detect_anomalies.sql` ejecutada en `644 ms` sobre `Smart Fuel Gold`).
