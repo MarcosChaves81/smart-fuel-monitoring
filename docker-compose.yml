@@ -31,6 +31,28 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+  metabase:
+    image: metabase/metabase:v0.65.7.4
+    container_name: metabase
+    restart: unless-stopped
+
+    # Configuración de la base de aplicación.
+    environment:
+      MB_DB_TYPE: ${MB_DB_TYPE}
+      MB_DB_DBNAME: ${MB_DB_DBNAME}
+      MB_DB_HOST: ${MB_DB_HOST}
+      MB_DB_PORT: ${MB_DB_PORT}
+      MB_DB_USER: ${MB_DB_USER}
+      MB_DB_PASS: ${MB_DB_PASS}
+
+    # Acceso desde el navegador de nuestra PC.
+    ports:
+      - "127.0.0.1:${METABASE_PORT:-3000}:3000"
+
+    # Esperar a que PostgreSQL esté disponible.
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   postgres_data:
