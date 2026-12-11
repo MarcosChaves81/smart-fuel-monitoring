@@ -229,9 +229,15 @@ __marimo__/
 # Secretos locales
 .env
 datasets/bronze/*.csv
+datasets/incremental/*.csv
 
+# Datos generados por la validacion de calidad.
 datasets/validated/
 
+# Vamos a versionar estos archivos asi que los comento
+# database/scripts/05_transform_gold.sql
+# tests/us11_fixture.sql
+# tests/us11_verify.sql
 
 database/scripts/05_transform_gold.sql
 tests/us11_fixture.sql
@@ -241,3 +247,5 @@ tests/us11_verify.sql
 exports/*.sql
 exports/*.sha256
 exports/*.dump
+# Dataset temporal de prueba US-18
+datasets/incremental/us18_test/
