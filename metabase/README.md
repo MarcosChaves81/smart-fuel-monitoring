@@ -22,7 +22,7 @@ los dashboards desarrollados durante la US-18.
 - Metabase v0.65.7.4.
 - 7-Zip.
 - Contraseña del archivo comprimido.
-- Clave original MB_ENCRYPTION_SECRET_KEY.
+- Credenciales del entorno de destino.
 - Datos analíticos Gold disponibles.
 
 ## Procedimiento de recuperación
@@ -33,7 +33,7 @@ los dashboards desarrollados durante la US-18.
 4. Crear una base de aplicación nueva y vacía.
 5. Restaurar el archivo .dump mediante pg_restore.
 6. Configurar Metabase para utilizar la base restaurada.
-7. Configurar la clave de cifrado original.
+7. Configurar las credenciales del entorno de destino.
 8. Iniciar Metabase.
 9. Revisar y actualizar la conexión existente con Gold.
 10. Verificar los dashboards, indicadores y filtros.
@@ -66,3 +66,4 @@ El respaldo contiene la aplicación Metabase.
 Los datos analíticos Gold se restauran mediante la US-17.
 
 Los datos del proyecto son sinteticos.
+
