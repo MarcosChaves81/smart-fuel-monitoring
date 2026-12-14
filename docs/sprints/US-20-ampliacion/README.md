@@ -27,3 +27,9 @@ Consumo por intervalo generado con semilla 20, tendencia y calendario. Agregaci�
 - Registrar commit, fecha, revisor y resultado de integración local/AWS.
 
 No incluir `.env`, contraseñas ni datos reales. No presentar esta ampliación como requisito bloqueante de la entrega de US-19.
+
+## Registro de validación
+- **Fecha:** 2026-12-14
+- **Commit base:** fed7fe2
+- **Autor:** Juan Esteban Martinez
+- **Revisor:** Marcos Chaves
