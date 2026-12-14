@@ -1,69 +1,35 @@
-﻿# Smart Fuel Monitoring - Respaldo de Metabase
+# Smart Fuel Monitoring — Tablero local
 
-Grupo 13 - Devlights Bootcamp 5.0
-Sprint 4 - US-19
+Grupo 13 · Devlights Bootcamp 5.0 · Sprint 4 / US-19
 
-## Objetivo
+## Instalación en Windows
 
-Permitir que los integrantes del equipo puedan recuperar
-los dashboards desarrollados durante la US-18.
+Requisitos: Docker Desktop en ejecución, PowerShell y 7-Zip (`winget install --id 7zip.7zip --exact`). Descargar esta carpeta desde la rama `feature/us-19-integracion-final`. Mantener juntos `restore_metabase.ps1`, `metabase_grupo13.7z` y `smart_fuel_gold_demo.7z`.
 
-## Contenido
+Desde la raíz del repositorio, ejecutar:
 
-- metabase_app.7z: respaldo cifrado con AES-256.
-- 3 dashboards.
-- 53 preguntas guardadas.
-- Configuraciones, filtros y conexiones de Metabase.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\metabase\restore_metabase.ps1
+```
 
-## Requisitos
+Introducir la contraseña del nuevo archivo 7-Zip y la de `admin@smartfuel.example` cuando se soliciten. El instalador genera automáticamente las claves de PostgreSQL, crea una red y un volumen independientes, restaura ambos respaldos, verifica la lectura de Gold y actualiza la conexión existente por la API de Metabase. No elimina ni modifica otros entornos. Si el puerto 3001 está ocupado, agregar `-Port 3002` (si está libre). Si falla, no repetir a ciegas: conservar los mensajes de error sin secretos.
 
-- Docker y Docker Compose.
-- PostgreSQL 16.
-- Metabase v0.65.7.4.
-- 7-Zip.
-- Contraseña del archivo comprimido.
-- Credenciales del entorno de destino.
-- Datos analíticos Gold disponibles.
+Abrir <http://localhost:3001/dashboard/3> (adaptar puerto si corresponde). Iniciar sesión como `demo@smartfuel.example` con la contraseña de demostración entregada por privado. Esta cuenta permite consultar y filtrar el tablero, no administrarlo.
 
-## Procedimiento de recuperación
+## Archivos y seguridad
 
-1. Extraer el archivo .7z fuera del repositorio.
-2. Preparar PostgreSQL en el entorno de destino.
-3. Crear el usuario de aplicación de Metabase.
-4. Crear una base de aplicación nueva y vacía.
-5. Restaurar el archivo .dump mediante pg_restore.
-6. Configurar Metabase para utilizar la base restaurada.
-7. Configurar las credenciales del entorno de destino.
-8. Iniciar Metabase.
-9. Revisar y actualizar la conexión existente con Gold.
-10. Verificar los dashboards, indicadores y filtros.
+- `metabase_grupo13.7z`: base de aplicación de Metabase, cifrada; incluye cuentas y configuraciones de demostración.
+- `smart_fuel_gold_demo.7z`: snapshot SQL de analytics, datos sintéticos.
+- `restore_metabase.ps1`: instalador local para Windows; usa PostgreSQL 16 y Metabase v0.65.7.4.
 
-No restaurar sobre una base de aplicación activa.
-El usuario de Metabase debe tener los permisos necesarios
-sobre los objetos restaurados.
+Las contraseñas del nuevo archivo, del administrador técnico (solo instaladores autorizados) y del usuario demo se comparten por separado, nunca por Git. No compartir la clave del respaldo anterior, que puede permanecer en el historial de Git. El nuevo respaldo también debe tratarse como sensible; no publicar sin cifrar. Los administradores locales de Docker tienen acceso a las bases y configuraciones de su propia instalación.
 
-## Validaciones realizadas
+## Verificación
 
-- Generación del respaldo mediante pg_dump.
-- Comparación de integridad SHA-256.
-- Restauración en una base de datos independiente.
-- Recuperación de 3 dashboards y 53 preguntas.
-- Comprobación del archivo cifrado mediante 7-Zip.
+En la prueba manual independiente se recuperaron 3 dashboards, 53 preguntas, 38 estaciones, 152 tanques y 221.920 mediciones. Se validaron los filtros y los permisos de visualización del usuario demo. El instalador automatizado es una propuesta basada en ese procedimiento; queda pendiente ejecutar una instalación completa con el nuevo paquete y este script. El script no sustituye las pruebas ni el despliegue de AWS (US-17/US-19).
 
-Pendiente: validación funcional del tablero restaurado
-en el entorno de destino.
+## Si falla la actualización automática de Gold
 
-## Seguridad
+El script conserva el entorno restaurado y muestra el comando para restablecer la clave local de `metabase_reader`. Luego, en Metabase, entrar como administrador y editar la conexión existente `Smart Fuel Monitoring - Gold` (no crear otra). Usar el host que indique el script, puerto 5432, base `smart_fuel_us08_review`, usuario `metabase_reader`, nueva contraseña y conservar el esquema `analytics`. Guardar y abrir el tablero con el usuario demo.
 
-Las contraseñas y claves se comparten por un canal seguro,
-independiente del repositorio.
-
-No publicar archivos .env ni respaldos sin cifrar.
-
-## Alcance
-
-El respaldo contiene la aplicación Metabase.
-Los datos analíticos Gold se restauran mediante la US-17.
-
-Los datos del proyecto son sinteticos.
-
+Referencia API: https://www.metabase.com/docs/latest/api
