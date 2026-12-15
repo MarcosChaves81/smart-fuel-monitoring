@@ -249,3 +249,6 @@ exports/*.sha256
 exports/*.dump
 # Dataset temporal de prueba US-18
 datasets/incremental/us18_test/
+.venv-us20/
+outputs/us20/
+outputs/us20_5anios/

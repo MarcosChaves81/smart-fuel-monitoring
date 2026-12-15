@@ -1,0 +1,21 @@
+{
+  "dias_validos": 364,
+  "dias_entrenamiento": 254,
+  "dias_calibracion": 55,
+  "dias_prueba": 55,
+  "fin_entrenamiento": "2026-08-12",
+  "fin_calibracion": "2026-10-06",
+  "inicio_prueba": "2026-10-07",
+  "mae_litros": 61.99332613889961,
+  "rmse_litros": 75.9875228382144,
+  "r2": -0.019398204082794024,
+  "mae_base_litros": 62.32944166070151,
+  "umbral_litros": 153.01233547151634,
+  "alertas_prueba": 1,
+  "ultima_fecha_gold": "2026-11-30",
+  "ultimo_dia_completo": "2026-11-30",
+  "fecha_prediccion": "2026-12-01",
+  "prediccion_litros": 1832.1787949698567,
+  "prueba_controlada_detectada": true,
+  "tank_id": 1
+}

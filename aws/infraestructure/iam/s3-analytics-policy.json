@@ -1,0 +1,27 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "ListAnalyticsPrefix",
+            "Effect": "Allow",
+            "Action": "s3:ListBucket",
+            "Resource": "arn:aws:s3:::smart-fuel-monitoring-mg-2026",
+            "Condition": {
+                "StringLike": {
+                    "s3:prefix": [
+                        "exports/analytics/*"
+                    ]
+                }
+            }
+        },
+        {
+            "Sid": "ReadWriteAnalyticsObjects",
+            "Effect": "Allow",
+            "Action": [
+                "s3:GetObject",
+                "s3:PutObject"
+            ],
+            "Resource": "arn:aws:s3:::smart-fuel-monitoring-mg-2026/exports/analytics/*"
+        }
+    ]
+}
