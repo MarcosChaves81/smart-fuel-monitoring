@@ -8,6 +8,11 @@ Smart Fuel Monitoring es una solución educativa de ingeniería de datos, analí
 
 [Explorar el portal de demostración](https://smart-fuel-demo.uztracker-herbs129.workers.dev/)
 
+## Presentación y demostración
+
+- [Presentación del proyecto (PowerPoint)](docs/presentacion/Smart_Fuel_Monitoring_Presentacion.pptx)
+- [Video demostrativo del sistema desplegado (MP4)](docs/presentacion/Smart_Fuel_Monitoring.mp4)
+
 > Los datos operativos son sintéticos. El proyecto no es un sistema oficial de YPF, no utiliza sensores físicos ni está conectado a infraestructura operativa real. Las ubicaciones de referencia de la red histórica corresponden a estaciones de Corrientes; los resultados no representan sus operaciones reales.
 >
 > **Estado de entrega:** integración final US-19 en curso. La URL fue publicada por el equipo; queda pendiente registrar las pruebas integrales, la configuración definitiva del despliegue y la liberación de la versión estable.
