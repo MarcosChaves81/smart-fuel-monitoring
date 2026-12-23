@@ -239,9 +239,7 @@ datasets/validated/
 # tests/us11_fixture.sql
 # tests/us11_verify.sql
 
-database/scripts/05_transform_gold.sql
-tests/us11_fixture.sql
-tests/us11_verify.sql
+
 
 # Exportaciones locales de Gold (US-12)
 exports/*.sql
@@ -252,3 +250,11 @@ datasets/incremental/us18_test/
 .venv-us20/
 outputs/us20/
 outputs/us20_5anios/
+
+# Claves privadas y respaldos locales
+*.pem
+*.key
+*.ppk
+*.p12
+*.pfx
+*.dump

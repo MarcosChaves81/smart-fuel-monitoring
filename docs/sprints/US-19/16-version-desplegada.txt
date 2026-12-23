@@ -1,0 +1,37 @@
+ubuntu@ip-172-31-12-164:~/smart-fuel-monitoring$ date -Iseconds; git status -sb; git log -1 --oneline
+sudo docker compose ps -a; free -h; swapon --show; sudo ss -ltnp
+curl -fsS --max-time 15 http://127.0.0.1:3000/api/health; echo
+sudo docker inspect metabase --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^MB_DB_(TYPE|HOST|PORT|DBNAME|USER)='
+sudo docker inspect metabase --format 'Estado={{.State.Status}} Reinicios={{.RestartCount}}'
+2026-12-16T17:27:34+00:00
+## feature/us-19-integracion-final...origin/feature/us-19-integracion-final
+b74fe87 (HEAD -> feature/us-19-integracion-final, origin/feature/us-19-integracion-final) feat(us19): integrar modulo predictivo ampliado al portal
+NAME       IMAGE                         COMMAND                  SERVICE    CREATED        STATUS                      PORTS
+metabase   metabase/metabase:v0.65.7.4   "/app/run_metabase.sh"   metabase   39 hours ago   Up 39 hours                 127.0.0.1:3000->3000/tcp
+pgadmin    dpage/pgadmin4:latest         "/entrypoint.sh"         pgadmin    39 hours ago   Exited (137) 39 hours ago
+postgres   postgres:16                   "docker-entrypoint.s…"   postgres   39 hours ago   Up 39 hours (healthy)       127.0.0.1:5434->5432/tcp
+               total        used        free      shared  buff/cache   available
+Mem:           1.9Gi       1.5Gi        72Mi        59Mi       585Mi       416Mi
+Swap:          2.0Gi       512Mi       1.5Gi
+NAME      TYPE SIZE   USED PRIO
+/swapfile file   2G 512.4M   -1
+State     Recv-Q    Send-Q       Local Address:Port        Peer Address:Port    Process
+LISTEN    0         4096         127.0.0.53%lo:53               0.0.0.0:*        users:(("systemd-resolve",pid=337,fd=15))
+LISTEN    0         128                0.0.0.0:1022             0.0.0.0:*        users:(("sshd",pid=48750,fd=3))
+LISTEN    0         4096             127.0.0.1:5434             0.0.0.0:*        users:(("docker-proxy",pid=54608,fd=8))
+LISTEN    0         4096            127.0.0.54:53               0.0.0.0:*        users:(("systemd-resolve",pid=337,fd=17))
+LISTEN    0         4096               0.0.0.0:22               0.0.0.0:*        users:(("sshd",pid=1095,fd=3),("systemd",pid=1,fd=127))
+LISTEN    0         4096             127.0.0.1:3000             0.0.0.0:*        users:(("docker-proxy",pid=69180,fd=8))
+LISTEN    0         511              127.0.0.1:8080             0.0.0.0:*        users:(("nginx",pid=71861,fd=13),("nginx",pid=71860,fd=13),("nginx",pid=39473,fd=13))
+LISTEN    0         4096             127.0.0.1:20243            0.0.0.0:*        users:(("cloudflared",pid=61954,fd=8))
+LISTEN    0         4096             127.0.0.1:20242            0.0.0.0:*        users:(("cloudflared",pid=45690,fd=10))
+LISTEN    0         128                   [::]:1022                [::]:*        users:(("sshd",pid=48750,fd=4))
+LISTEN    0         4096                  [::]:22                  [::]:*        users:(("sshd",pid=1095,fd=4),("systemd",pid=1,fd=128))
+{"status":"ok"}
+MB_DB_DBNAME=metabase_app_us19
+MB_DB_HOST=postgres
+MB_DB_PORT=5432
+MB_DB_TYPE=postgres
+MB_DB_USER=metabase_app_user
+Estado=running Reinicios=0
+ubuntu@ip-172-31-12-164:~/smart-fuel-monitoring$
