@@ -15,7 +15,7 @@ Smart Fuel Monitoring es una solución educativa de ingeniería de datos, analí
 
 > Los datos operativos son sintéticos. El proyecto no es un sistema oficial de YPF, no utiliza sensores físicos ni está conectado a infraestructura operativa real. Las ubicaciones de referencia de la red histórica corresponden a estaciones de Corrientes; los resultados no representan sus operaciones reales.
 >
-> **Estado de entrega:** integración final US-19 en curso. La URL fue publicada por el equipo; queda pendiente registrar las pruebas integrales, la configuración definitiva del despliegue y la liberación de la versión estable.
+> **Estado de entrega:** proyecto integrado y demostracion academica preparada. Las pruebas locales aprobaron y se documentaron el despliegue, las evidencias, la presentacion y el video. Las verificaciones no confirmadas se detallan en US-19.
 
 ## 1. El problema y la propuesta
 

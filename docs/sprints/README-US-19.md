@@ -259,3 +259,10 @@ Antes de publicar evidencias, ocultar contraseñas, tokens, claves e identificad
 
 **Conclusión provisional:** el producto integrado funciona en local y se dispone de evidencias del dashboard y Gold en AWS. Los criterios del mapa ya coinciden con los umbrales de Metabase en el repositorio. La publicación de esta última versión, la prueba integral de cierre, la confirmación de seguridad y la entrega final permanecen pendientes. US-19 continúa abierta.
 
+## Actualizacion de cierre - 23/12/2026
+
+- Presentacion PowerPoint y video demostrativo incorporados al repositorio (9305893).
+- Pruebas locales de clasificacion del mapa y modelo predictivo aprobadas.
+- Documentacion de Cloudflare incorporada.
+- Entrega academica preparada para integracion.
+- Las verificaciones integrales y de seguridad no confirmadas permanecen registradas como pendientes.
