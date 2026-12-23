@@ -1,477 +1,288 @@
-# ⛽ Smart Fuel Monitoring — Data Engineering & Cloud MVP
+# Smart Fuel Monitoring
 
-Sistema de monitoreo inteligente de tanques de combustible desarrollado como proyecto grupal del **Bootcamp Data & Cloud — Devlights 5.0**.
+**De los datos operativos a la información para la toma de decisiones.**
 
-## 🎯 Objetivo del proyecto
+Proyecto integrador del Grupo 13 · Bootcamp Data & Cloud — Devlights 5.0.
 
-Smart Fuel Monitoring es una solución educativa que busca demostrar cómo las tecnologías de ingeniería de datos y cloud pueden aplicarse al monitoreo de tanques de combustible.
+Smart Fuel Monitoring es una solución educativa de ingeniería de datos, analítica y cloud para el monitoreo de tanques de combustible. Integra datos históricos e incrementales, controles de calidad, indicadores de stock y consumo, visualización geográfica y un módulo experimental de predicción.
 
-El sistema permite generar mediciones sintéticas de nivel de combustible, almacenarlas en una base de datos transaccional, procesarlas para obtener información analítica y visualizar indicadores que faciliten el seguimiento de los tanques.
+[Explorar el portal de demostración](https://smart-fuel-demo.uztracker-herbs129.workers.dev/)
 
-El proyecto contempla una arquitectura escalable que integra Python, PostgreSQL, Docker, AWS y Metabase.
+## Presentación y demostración
 
-**Importante:** los datos utilizados son sintéticos. Este proyecto tiene fines educativos y demostrativos. No es un sistema oficial de YPF ni está conectado a infraestructura operativa real.
+- [Presentación del proyecto (PowerPoint)](docs/presentacion/Smart_Fuel_Monitoring_Presentacion.pptx)
+- [Video demostrativo del sistema desplegado (MP4)](docs/presentacion/Smart_Fuel_Monitoring.mp4)
 
----
+> Los datos operativos son sintéticos. El proyecto no es un sistema oficial de YPF, no utiliza sensores físicos ni está conectado a infraestructura operativa real. Las ubicaciones de referencia de la red histórica corresponden a estaciones de Corrientes; los resultados no representan sus operaciones reales.
+>
+> **Estado de entrega:** proyecto integrado y demostracion academica preparada. Las pruebas locales aprobaron y se documentaron el despliegue, las evidencias, la presentacion y el video. Las verificaciones no confirmadas se detallan en US-19.
 
-## 🏗️ Arquitectura del sistema
+## 1. El problema y la propuesta
 
-La solución se desarrolla en dos entornos complementarios: un entorno local de desarrollo y procesamiento, y un entorno cloud destinado al despliegue y consulta de información.
+En una red de estaciones de servicio, las mediciones aisladas no bastan para comprender cuánto combustible hay, cómo evoluciona su consumo o qué estaciones requieren atención. Hay que convertirlas en información confiable y accesible.
 
-### 1. Flujo de procesamiento local
+El portal integra tres capacidades:
 
-```text
-             ENTORNO LOCAL
-┌─────────────────────────────────────┐
-│                                     │
-│       Simulador Python              │
-│       (lecturas sintéticas)         │
-│               │                     │
-│               ▼                     │
-│       PostgreSQL                    │
-│       smart_fuel_db                 │
-│                                     │
-│       ┌─────────────────────┐       │
-│       │ public              │       │
-│       │ Datos transaccionales│      │
-│       └─────────────────────┘       │
-│               │                     │
-│               ▼                     │
-│           ETL Python                │
-│       Extracción y transformación  │
-│               │                     │
-│               ▼                     │
-│       ┌─────────────────────┐       │
-│       │ analytics           │       │
-│       │ Datos analíticos    │       │
-│       └─────────────────────┘       │
-│               │                     │
-│               ▼                     │
-│       Metabase (BI local)           │
-│                                     │
-│       pgAdmin (administración)      │
-└─────────────────────────────────────┘
-                │
-                │ Exportación del
-                │ esquema analytics
-                ▼
-          Archivo SQL
-                │
-                ▼
-           Amazon S3
+| Módulo | Preguntas que ayuda a responder |
+| --- | --- |
+| Inteligencia analítica (Metabase) | ¿Cuántos litros están disponibles? ¿Cuál es la ocupación de los tanques? ¿Cómo evolucionan el consumo estimado y las reposiciones? |
+| Mapa operativo (Folium) | ¿Dónde están las estaciones? ¿Qué estaciones y tanques presentan niveles que requieren seguimiento? |
+| Inteligencia predictiva (Python) | ¿Cómo se estima el consumo diario? ¿Qué desviaciones del comportamiento esperado merecen una revisión? |
+
+El dashboard y el mapa consumen información de Gold. El portal enlaza a ellos y a la demostración predictiva ampliada, que emplea una simulación independiente.
+
+## 2. Arquitectura de datos
+
+El diseño adopta el patrón medallón con tres capas lógicas, procesamiento por lotes y dos entornos complementarios: desarrollo y procesamiento local, y despliegue analítico en AWS.
+
+```mermaid
+flowchart TD
+    A["Bronze · CSV originales"] --> B["Validación de calidad · SQL"]
+    B --> C["Silver · PostgreSQL / public"]
+    B --> D["Incidencias de calidad"]
+    B --> R["CSV de rechazos"]
+    D --> C
+    C --> E["Transformación SQL · ELT por lotes"]
+    E --> F["Gold · PostgreSQL / analytics"]
+    F --> G["Metabase local"]
+    F --> H["Folium · mapa HTML"]
+    F --> I["US-20 · regresión por tanque y alertas"]
+    F --> J["pg_dump + SHA-256"]
+    J --> K["Amazon S3 · snapshot privado"]
+    K --> L["EC2 · restauración de Gold"]
+    L --> M["Metabase en EC2"]
+    N["Piloto sintético independiente · 2021–2026"] --> O["Inteligencia predictiva ampliada"]
+    M --> P["Portal de demostración · Cloudflare"]
+    H --> P
+    O --> P
 ```
 
-### 2. Flujo de despliegue en AWS
+El diagrama distingue los flujos lógicos; no representa un sistema de streaming ni una sincronización automática con AWS. Los HTML del mapa y del piloto se generan previamente. Las rutas públicas y la configuración final de Cloudflare deben registrarse en la US-19.
 
-```text
-             AMAZON AWS
-┌─────────────────────────────────────┐
-│                                     │
-│             Amazon S3               │
-│                                     │
-│       Respaldo analítico SQL        │
-│               │                     │
-│               ▼                     │
-│       Restauración del dump         │
-│               │                     │
-│               ▼                     │
-│             Amazon EC2              │
-│                                     │
-│       ┌─────────────────────┐       │
-│       │     Docker          │       │
-│       │                     │       │
-│       │    PostgreSQL       │       │
-│       │         │           │       │
-│       │         ▼           │       │
-│       │     Metabase        │       │
-│       │                     │       │
-│       │      pgAdmin        │       │
-│       └─────────────────────┘       │
-│                                     │
-└─────────────────────────────────────┘
-```
+- **Bronze:** conserva los CSV originales del histórico y de los lotes incrementales, sin modificar su contenido.
+- **Silver:** almacena datos válidos e incidencias en el esquema `public` de PostgreSQL, con restricciones de integridad y carga incremental mediante Python.
+- **Gold:** transforma los datos de Silver mediante SQL en una sola transacción y produce estructuras dimensionales e indicadores para análisis.
+- **AWS:** recibe un snapshot de Gold exportado con `pg_dump` y verificado por SHA-256. PostgreSQL y Metabase se ejecutan mediante Docker en EC2. La base de aplicación de Metabase se respalda y restaura por separado.
 
-**Nota:** la exportación a S3 representa un snapshot del esquema analítico en un momento determinado. No constituye una sincronización automática ni una transmisión de datos en tiempo real. La restauración en EC2 se realiza a partir del respaldo generado.
+### Modelo de datos
 
-### Componentes principales
+| Capa | Tablas |
+| --- | --- |
+| Silver — transaccional (OLTP) | `locations`, `tanks`, `sensors`, `measurements`, `refueling_events`, `quality_incidents` |
+| Gold — analítica (OLAP) | `dim_tank`, `dim_date`, `fact_measurements`, `fact_refueling` |
 
-| Componente | Función |
-|---|---|
-| Python | Generación de mediciones sintéticas y procesamiento ETL |
-| PostgreSQL | Almacenamiento transaccional y analítico |
-| Docker | Contenerización de los servicios |
-| pgAdmin | Administración de PostgreSQL |
-| Metabase | Visualización y análisis de información |
-| Amazon S3 | Almacenamiento de snapshots analíticos |
-| Amazon EC2 | Infraestructura cloud para desplegar los servicios |
-| Git y GitHub | Control de versiones y colaboración |
+[Modelo transaccional](docs/database/modelo_transaccional.md) · [Diagrama entidad-relación](docs/database/modelo_transaccional.png) · [Validación del modelo Gold](docs/database/us-09-validacion.md)
 
-### Organización de la base de datos
+## 3. Calidad y reglas de negocio
 
-El proyecto utiliza una única base de datos llamada `smart_fuel_db`, organizada en dos esquemas:
+Los controles de calidad detectan nulos, valores no finitos, referencias inexistentes, niveles negativos, niveles superiores a la capacidad, reposiciones inválidas y duplicados o conflictos. Los datos observados se separan y las incidencias relevantes se conservan para informar a Gold.
 
-**Esquema `public` — OLTP**
+| Indicador | Criterio |
+| --- | --- |
+| Stock disponible | Última medición válida de cada tanque, no la suma de las lecturas históricas. |
+| Ocupación general | Stock conocido dividido por la capacidad de los tanques con información válida. |
+| Consumo estimado | Nivel anterior + reposiciones del intervalo − nivel actual. Solo se agrega cuando la calidad del intervalo es `OK`. |
+| Reposiciones | Volumen de eventos válidos registrados en el período. |
+| Estado operativo | Crítico: menos del 20%; intermedio: del 20% a menos del 80%; cargado: 80% o más. Sin datos se informa por separado. |
 
-Almacena las operaciones y mediciones del sistema.
+Los intervalos no confiables no se convierten en consumos de cero. Las alertas son indicios para investigar, no pruebas concluyentes de fugas, robos o fallas.
 
-Tablas principales:
+## 4. Datos y resultados del histórico
 
-- `tanks`: información de los tanques.
-- `sensors`: sensores asociados a los tanques.
-- `measurements`: mediciones de nivel de combustible.
-- `refueling_events`: eventos de reposición de combustible.
+El snapshot histórico validado contiene datos sintéticos de 365 días, desde el 1 de diciembre de 2025 hasta el 30 de noviembre de 2026, con lecturas cada seis horas.
 
-**Esquema `analytics` — OLAP**
+| Indicador | Resultado documentado |
+| --- | ---: |
+| Estaciones de referencia | 38 |
+| Tanques | 152 |
+| Mediciones | 221.920 |
+| Reposiciones | 3.266 |
+| Stock conocido al cierre del histórico | 3.006.534,21 L |
+| Ocupación general ponderada | 56,5 % |
+| Consumo estimado acumulado en intervalos OK | 80.269.037,45 L |
 
-Contiene estructuras destinadas al análisis de los datos y a la construcción de indicadores.
+Fuente: [US-11](docs/sprints/US-11/README.md), [US-12](docs/sprints/US-12/README-US-12.md) y [US-18](docs/sprints/README-US-18.md). Son resultados del snapshot de referencia y no cantidades actuales de combustible real.
 
-Métricas previstas:
+![Dashboard analítico en la prueba local](docs/sprints/US-18/09-dashboard-resumen-operativo-demo.png)
 
-- `level_pct`: porcentaje de llenado del tanque.
-- `delta_liters`: variación de litros entre mediciones.
-- `estimated_consumption_liters`: consumo estimado.
-- `refill_detected`: indicador de posible reposición.
-- `quality_flag`: clasificación de calidad del dato.
+## 5. Inteligencia predictiva
 
-El porcentaje de llenado se calcula utilizando el nivel medido y la capacidad del tanque, evitando almacenar información redundante en la base transaccional.
+Se implementaron dos ejercicios complementarios:
 
----
+- **US-20 original:** regresión lineal simple sobre consumo diario válido de un tanque de Gold, calibración de un umbral estadístico y reglas operativas SQL. La evaluación documentó un MAE de 61,99 L frente a 62,33 L de la referencia histórica, con R² negativo (−0,0194). Su capacidad predictiva es limitada.
+- **Ampliación experimental:** estación piloto ficticia en Santa Lucía, con cuatro tanques y cinco años históricos sintéticos (2021–2025). Utiliza regresión lineal múltiple con variables de calendario, tendencia y estacionalidad. El año 2026 simulado se reserva para prueba.
 
-## 📁 Estructura del repositorio
+| Evaluación del piloto sintético (2026) | Resultado |
+| --- | ---: |
+| Días de entrenamiento (2021–2024) | 1.461 |
+| Días de calibración (2025) | 365 |
+| Días de prueba (2026) | 365 |
+| MAE diario | 340,23 L |
+| RMSE diario | 578,33 L |
+| R² | 0,7106 |
+| Consumo anual estimado | 3.283.316 L |
+| Consumo anual simulado | 3.277.238 L |
+| Diferencia porcentual del total anual | +0,19 % |
 
-```text
-smart-fuel-monitoring/
-│
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   └── pull_request_template.md
-│
-├── database/
-│   ├── schemas/          # Definición de esquemas y tablas
-│   └── seeds/            # Datos iniciales de prueba
-│
-├── simulator/
-│   └── src/              # Simulador de sensores en Python
-│
-├── etl/
-│   ├── extract/          # Extracción de datos
-│   ├── transform/        # Transformación y validación
-│   └── load/             # Carga analítica
-│
-├── aws/
-│   ├── s3/               # Respaldo y almacenamiento
-│   └── ec2/              # Configuración de despliegue
-│
-├── dashboards/           # Consultas y documentación Metabase
-│
-├── tests/                # Pruebas y controles de calidad
-│
-├── docs/
-│   ├── architecture/     # Diagramas de arquitectura
-│   ├── database/         # DER y diccionario de datos
-│   └── sprints/          # Documentación de los sprints
-│
-├── docker/
-│
-├── .env.example          # Plantilla de variables de entorno
-├── .gitignore
-├── docker-compose.yml    # Entorno local
-├── requirements.txt
-└── README.md
-```
+Los tres eventos anómalos inyectados se detectaron con el umbral P95, que también generó 18 alertas adicionales sin inyección. La diferencia anual del 0,19% no implica esa misma precisión diaria. El piloto aprende patrones de una simulación diseñada y no constituye una predicción de demanda real de YPF.
 
-La estructura representa la organización prevista del proyecto. Los directorios y archivos se incorporarán conforme se implementen las historias de usuario correspondientes.
+[Modelo original](docs/sprints/US-20/README.md) · [Piloto ampliado, pruebas y métricas](docs/sprints/US-20-ampliacion/README.md)
 
----
+## 6. Tecnologías
 
-## 🚀 Cómo levantar el entorno local
+| Tecnología | Aporte |
+| --- | --- |
+| Python, pandas, NumPy, scikit-learn y Matplotlib | Ingesta incremental, análisis, regresión y gráficos. |
+| PostgreSQL 16 y SQL | Integridad transaccional, auditoría y transformación analítica. |
+| Docker y Docker Compose | Entornos reproducibles y persistencia de servicios. |
+| Metabase y pgAdmin | Inteligencia de negocio y administración de PostgreSQL. |
+| Folium y HTML | Mapa operativo y portal de visualización. |
+| AWS S3, IAM y EC2 | Snapshots, control de acceso y despliegue cloud. |
+| Nginx y Cloudflare | Publicación del portal y conexión web con el entorno de demostración; configuración final en validación. |
+| Git, GitHub y GitHub Projects | Versionado, revisión colaborativa y gestión de historias. |
 
-### Requisitos previos
+## 7. Cómo explorar el proyecto localmente
 
-- Git instalado.
-- Docker Desktop instalado y en ejecución.
-- Acceso al repositorio de GitHub.
+### Opción A. Portal y dashboard de demostración (Windows)
 
-### 1. Clonar el repositorio
+Requisitos: Git, Python, Docker Desktop en ejecución, PowerShell y 7-Zip.
 
-```bash
+```powershell
 git clone https://github.com/MarcosChaves81/smart-fuel-monitoring.git
-
 cd smart-fuel-monitoring
 ```
 
-### 2. Ubicarse en la rama de integración
+Mientras se completa la US-19, utilizar la rama `feature/us-19-integracion-final` (`git switch feature/us-19-integracion-final` después de clonar); una vez liberada la versión estable, utilizar `main`.
 
-```bash
-git checkout develop
-git pull origin develop
-```
-
-La rama `develop` contiene la versión de integración del equipo.
-
-### 3. Configurar las variables de entorno
-
-Copiar la plantilla `.env.example` y crear el archivo `.env`.
-
-**Windows PowerShell:**
+El mapa y la página predictiva ampliada ya están incluidos como HTML. Para visualizarlos:
 
 ```powershell
-Copy-Item .env.example .env
+python -m http.server 8000 --bind 127.0.0.1 --directory portal
 ```
 
-**Linux / Mac / Git Bash:**
+Abrir [http://localhost:8000](http://localhost:8000). El mapa base puede requerir conexión a Internet.
 
-```bash
-cp .env.example .env
+Para recuperar además el dashboard, abrir otra terminal desde la raíz:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\metabase\restore_metabase.ps1
 ```
 
-Completar las variables de entorno con las credenciales locales correspondientes.
+El instalador está diseñado para crear un entorno aislado con PostgreSQL y Metabase, restaurar ambos respaldos y configurar la conexión a Gold. Requiere las contraseñas del respaldo cifrado y del administrador de demostración, entregadas por separado a instaladores autorizados. La prueba integral del instalador automatizado queda pendiente de confirmación en US-19.
 
-Ejemplo orientativo de `.env.example`:
+El dashboard utiliza por defecto [http://localhost:3001/dashboard/3](http://localhost:3001/dashboard/3). Si el puerto está ocupado, consultar la opción `-Port` y ajustar el enlace del portal. El usuario de demo dispone de acceso de consulta, no de administración.
 
-```env
-POSTGRES_DB=smart_fuel_db
-POSTGRES_USER=smartfuel_admin
-POSTGRES_PASSWORD=change_me
+[Guía de restauración local](metabase/README.md).
 
-PGADMIN_DEFAULT_EMAIL=admin@smartfuel.local
-PGADMIN_DEFAULT_PASSWORD=change_me
-```
+### Opción B. Reproducir el pipeline de datos
 
-Los nombres de las variables deben coincidir con los utilizados en `docker-compose.yml`.
+Con Docker Desktop en ejecución, desde la raíz del repositorio:
 
-**Seguridad:** el archivo `.env` contiene credenciales privadas y no debe subirse a GitHub. El repositorio debe incluir únicamente `.env.example`, sin contraseñas reales.
-
-### 4. Levantar los servicios
-
-```bash
-docker compose up -d
-```
-
-Este comando inicia los servicios definidos en el archivo `docker-compose.yml`.
-
-El entorno inicial contempla PostgreSQL y pgAdmin. La creación de la base, las tablas y la carga de datos iniciales dependerán de los scripts y mecanismos de inicialización configurados en Docker Compose.
-
-### 5. Verificar los contenedores
-
-```bash
+```powershell
+# Solo en una instalación nueva: crear .env a partir de la plantilla.
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+# Completar .env localmente antes de continuar.
+docker compose config --quiet
+docker compose up -d postgres pgadmin
 docker compose ps
 ```
 
-Comprobar que los servicios estén ejecutándose correctamente.
+No sobrescribir credenciales de un entorno existente. Los puertos publicados se configuran en `.env` (por defecto, PostgreSQL 5432, pgAdmin 5050 y Metabase 3000). Desde pgAdmin, el host interno de PostgreSQL es `postgres` y el puerto interno es 5432.
 
-### 6. Acceder a pgAdmin
+Usar una base local vacía y exclusiva de pruebas; no repetir migraciones o cargas históricas sobre bases con datos. Seguir las guías en este orden:
 
-Abrir el navegador:
+| Etapa | Procedimiento y archivos |
+| --- | --- |
+| 1. Preparar Silver | [Modelo y migraciones](database/README.md): aplicar `001_create_public.sql` y `002_create_quality_incidents.sql`. |
+| 2. Obtener Bronze | [US-07](docs/sprints/README-US-07.md): obtener el paquete histórico de cinco CSV, distribuido por el equipo fuera de Git, y conservar los originales en `datasets/bronze/`. |
+| 3. Validar entradas | [US-10](docs/sprints/README-US-10.md): ejecutar `03_validate_bronze.sql`, separar datos válidos y rechazos. Se incluyen fixtures versionados para ensayos. |
+| 4. Cargar Silver | [US-08](docs/sprints/ejemplos-us-08/README-US-08.md): ejecutar `02_load_history.sql` para el histórico y `scripts/silver/load_incremental.py` para nuevos lotes. Auditar con `04_audit_silver.sql`. |
+| 5. Crear y transformar Gold | [US-09](docs/database/us-09-validacion.md) y [US-11](docs/sprints/US-11/README.md): aplicar `02_create_analytics_tables.sql` y ejecutar `05_transform_gold.sql`. |
+| 6. Visualizar | [US-18](docs/sprints/README-US-18.md): preparar la base de aplicación y roles de Metabase antes de iniciarlo. Conectar a Gold con `metabase_reader`. |
+| 7. Exportar y desplegar | [US-12](docs/sprints/US-12/README-US-12.md), [US-13](docs/sprints/US-13/README-US-13.md), [US-14](docs/sprints/US-14/README-US-14.md), [US-15](docs/sprints/US-15/README-US-15.md), [US-16](docs/sprints/US-16/README-US-16.md) y [US-17](docs/sprints/README-US-17.md). |
+
+El paquete histórico completo no está versionado por decisión del equipo. El pipeline puede ensayarse con los fixtures incluidos; la reproducción del histórico completo requiere obtener el paquete de origen. Alternativamente, la opción A recupera el snapshot Gold sin repetir la ingesta.
+
+### Opción C. Reproducir el piloto predictivo
+
+Desde la raíz del repositorio (sin PostgreSQL ni AWS):
+
+```powershell
+python -m pip install -r .\scripts\ml\requirements-us20.txt
+python .\scripts\ml\us20_5anios.py
+python .\tests\test_us20_5anios.py
+python .\scripts\generate_predictive_5anios.py
+```
+
+Las métricas y gráficos generados se guardan localmente en `outputs/us20_5anios/`. La página HTML se vuelve a generar en `portal/`. La guía de la US-20 original explica por separado la evaluación sobre Gold.
+
+## 8. Estructura del repositorio
 
 ```text
-http://localhost:5050
+smart-fuel-monitoring/
+├── aws/                  # Infraestructura y políticas IAM
+├── database/
+│   ├── migrations/       # Modelo transaccional e incidencias
+│   ├── schemas/          # Modelo analítico Gold
+│   ├── scripts/          # Carga, calidad, transformación y alertas
+│   └── seeds/            # Datos iniciales de laboratorio
+├── datasets/             # Directorios de entrada Bronze e incremental
+├── docs/
+│   ├── database/         # Modelo y validación de la base
+│   └── sprints/          # Tareas, procedimientos y evidencias por US
+├── metabase/             # Guía, respaldos e instalador local
+├── portal/               # HTML del portal, mapa y predicciones
+├── scripts/
+│   ├── silver/           # Ingesta incremental
+│   └── ml/               # Entrenamiento, pruebas y simulación
+├── tests/                # Fixtures, pruebas SQL y Python
+├── .env.example          # Plantilla de configuración
+├── .gitignore
+├── docker-compose.yml
+└── README.md
 ```
 
-Ingresar con el correo y la contraseña configurados en el archivo `.env`.
+También existen directorios reservados para futuras ampliaciones. Las dependencias se indican en los archivos de requisitos de cada módulo; el archivo `requirements.txt` principal es una plantilla.
 
-Registrar un servidor PostgreSQL utilizando los parámetros configurados en Docker Compose:
+## 9. Pruebas, documentación y reproducibilidad
 
-| Parámetro | Valor |
-|---|---|
-| Name | Smart Fuel Local |
-| Host name/address | postgres |
-| Port | 5432 |
-| Maintenance database | smart_fuel_db |
-| Username | Usuario configurado en `.env` |
-| Password | Contraseña configurada en `.env` |
+| Área | Evidencia documentada |
+| --- | --- |
+| Modelo e integridad | [US-05](docs/database/us-05-validacion.md) y [US-09](docs/database/us-09-validacion.md). |
+| Calidad, carga y repetición de lotes | [US-08](docs/sprints/ejemplos-us-08/README-US-08.md) y [US-10](docs/sprints/README-US-10.md). |
+| Transformación y rollback | [US-11](docs/sprints/US-11/README.md) y pruebas en `tests/`. |
+| Snapshot, checksum y restauración | [US-12](docs/sprints/US-12/README-US-12.md) y [US-17](docs/sprints/README-US-17.md). |
+| Dashboard, filtros, persistencia e incremental | [US-18](docs/sprints/README-US-18.md). |
+| Anomalías y predicción | [US-20](docs/sprints/US-20/README.md) y [ampliación](docs/sprints/US-20-ampliacion/README.md). |
+| Integración final del MVP | US-19: cierre sujeto al registro de pruebas integrales y evidencias finales del despliegue. |
 
-El nombre del host `postgres` corresponde al nombre del servicio PostgreSQL dentro de la red de Docker Compose. Debe coincidir con el nombre definido en el archivo.
+La carpeta [docs/sprints](docs/sprints/) reúne las evidencias de desarrollo. Las validaciones parciales documentadas no equivalen a una certificación integral del entorno final.
 
----
+## 10. Seguridad y alcance
 
-## 🌿 Flujo de trabajo en Git y GitHub
+- Las credenciales, claves privadas y respaldos de trabajo quedan fuera del control de versiones.
+- PostgreSQL y pgAdmin se configuran para acceso administrativo local o por túnel SSH. Metabase consume Gold con un usuario de lectura; su base de aplicación utiliza otro usuario.
+- S3 se diseñó como almacenamiento privado con políticas de acceso acotadas. La US-17 documenta un acceso IAM alternativo mediante una clave de acceso de larga duración, usada temporalmente para restaurar el snapshot; su revocación y la configuración definitiva de acceso deben comprobarse antes del cierre.
+- El respaldo de demostración de Metabase se distribuye cifrado. El respaldo de Gold contiene el esquema analítico y datos sintéticos, se distribuye comprimido sin cifrar y no debe sustituirse por información real o sensible.
+- Las mediciones y alertas se actualizan mediante ejecución por lotes. No se implementó IoT, transmisión continua ni sincronización automática entre entornos.
+- La predicción es exploratoria y se evalúa con datos sintéticos. No permite atribuir causas a las desviaciones ni tomar decisiones operativas reales sin validaciones adicionales.
 
-El equipo utiliza un flujo de trabajo basado en ramas para organizar el desarrollo, integrar cambios y mantener una versión estable del proyecto.
+## 11. Trabajo en equipo
 
-### Estrategia de ramas
+El desarrollo se organizó mediante historias de usuario, sprints, ramas de trabajo, Pull Requests, revisión cruzada y documentación de decisiones técnicas.
 
-| Rama | Función |
-|---|---|
-| `main` | Versión estable y validada |
-| `develop` | Rama de integración del equipo |
-| `feature/us-XX-descripcion` | Desarrollo de cada historia de usuario |
+- `main`: versión estable una vez validada.
+- `develop`: integración del equipo.
+- `feature/us-XX-...`: implementación y revisión de historias individuales.
 
-### Flujo de trabajo
+**Grupo 13 — Devlights 5.0:** Marcos, Fran, Matías, Juan y Milton.
 
-```text
-             main
-               ▲
-               │
-          develop
-               ▲
-               │
-         Pull Request
-               ▲
-               │
-       feature/us-XX
-               │
-          Desarrollo
-```
+## 12. Proyección
 
-### Pasos para trabajar en una historia de usuario
+La separación entre ingesta, validación, almacenamiento, análisis y presentación permite reutilizar la arquitectura para otros casos de monitoreo. Por ejemplo, en agricultura se podrían reemplazar los tanques y mediciones de combustible por lotes productivos, sensores ambientales y mediciones de humedad, adaptando el modelo de datos, las reglas de calidad y los indicadores.
 
-**1. Seleccionar la tarea**
-
-Mover la tarjeta correspondiente en GitHub Projects:
-
-`To do` → `In progress`
-
-**2. Actualizar develop**
-
-```bash
-git checkout develop
-git pull origin develop
-```
-
-**3. Crear una rama de trabajo**
-
-Ejemplo:
-
-```bash
-git checkout -b feature/us-04-modelo-oltp
-```
-
-**4. Realizar los cambios y guardarlos**
-
-```bash
-git add .
-git commit -m "feat(us-04): documentar modelo transaccional"
-```
-
-**5. Subir la rama a GitHub**
-
-```bash
-git push -u origin feature/us-04-modelo-oltp
-```
-
-**6. Abrir un Pull Request**
-
-Crear un Pull Request desde la rama individual hacia `develop`.
-
-Cada Pull Request debe ser revisado por al menos otro integrante antes de integrarse.
-
-La rama `main` recibe únicamente versiones estables provenientes de `develop`, luego de su validación.
-
-### Acuerdos de trabajo del equipo
-
-- Trabajar con ramas individuales.
-- Evitar modificaciones directas sobre `main` y `develop`.
-- Realizar revisión cruzada de código y documentación.
-- Compartir conocimientos y decisiones técnicas.
-- Comunicar bloqueos con anticipación.
-- Mantener actualizadas las tarjetas de GitHub Projects.
-- Documentar las decisiones importantes para que todos los integrantes puedan comprender y explicar el sistema.
+Esta capacidad de adaptación es una posibilidad de evolución del diseño, no una funcionalidad agrícola ya implementada. Otros pasos futuros incluyen incorporar fuentes reales, automatizar las actualizaciones, mejorar la observabilidad y evaluar modelos predictivos sobre datos representativos de un escenario real.
 
 ---
 
-## 📊 Plan de desarrollo
-
-El proyecto se organiza en tres niveles de implementación.
-
-### Nivel 1 — MVP educativo
-
-Objetivo: construir un sistema local funcional de principio a fin.
-
-Incluye:
-
-- Configuración de PostgreSQL y pgAdmin mediante Docker.
-- Diseño e implementación del modelo transaccional.
-- Carga de datos iniciales.
-- Simulador de sensores en Python.
-- Registro automático de mediciones y eventos.
-- Consultas SQL para analizar consumos.
-- Dashboard inicial en Metabase.
-
-### Nivel 2 — Integración cloud y procesamiento analítico
-
-Objetivo: ampliar el MVP incorporando procesamiento y servicios de AWS.
-
-Incluye:
-
-- Creación del esquema `analytics`.
-- Controles de calidad de datos.
-- Desarrollo del proceso ETL.
-- Generación de snapshots mediante `pg_dump`.
-- Almacenamiento de respaldos en Amazon S3.
-- Despliegue de servicios mediante Amazon EC2.
-- Restauración y validación de los datos analíticos.
-
-### Nivel 3 — Evolución y funcionalidades avanzadas
-
-Objetivo: incorporar capacidades adicionales una vez consolidado el sistema principal.
-
-Posibles ampliaciones:
-
-- Detección avanzada de anomalías.
-- Modelos predictivos de consumo.
-- Automatización de procesos.
-- Pruebas automatizadas ampliadas.
-- Integración y despliegue continuo (CI/CD).
-- Evolución hacia sensores físicos y comunicación IoT.
-
-Las funcionalidades de este nivel no forman parte de los requisitos obligatorios del MVP.
-
----
-
-## 🧪 Calidad y validación
-
-La confiabilidad de los datos es fundamental para obtener indicadores correctos.
-
-El sistema contempla controles destinados a identificar:
-
-- Valores nulos en campos obligatorios.
-- Mediciones duplicadas.
-- Niveles negativos.
-- Mediciones superiores a la capacidad del tanque.
-- Inconsistencias entre mediciones y eventos de reposición.
-
-Los registros observados no deben eliminarse silenciosamente. Se debe conservar la evidencia y evitar que los datos inválidos contaminen las métricas analíticas.
-
----
-
-## 📌 Alcance y consideraciones técnicas
-
-- El proyecto utiliza mediciones sintéticas, no sensores físicos reales.
-- PostgreSQL constituye la fuente de información transaccional.
-- El esquema `analytics` se utiliza para las estructuras destinadas al análisis.
-- Python realiza la generación de datos y los procesos ETL.
-- Los snapshots almacenados en S3 representan respaldos de información analítica.
-- La infraestructura EC2 se utiliza para desplegar los servicios mediante Docker.
-- La arquitectura cloud no reemplaza el entorno local de desarrollo.
-- Las funcionalidades avanzadas se incorporarán únicamente después de completar y validar el MVP.
-
----
-
-## 🛠️ Tecnologías utilizadas
-
-- Python
-- PostgreSQL 16
-- Docker y Docker Compose
-- pgAdmin 4
-- Metabase
-- Git y GitHub
-- Amazon Web Services (S3 y EC2)
-
----
-
-## 👥 Proyecto grupal
-
-**Bootcamp:** Data & Cloud — Devlights 5.0
-
-**Tipo de proyecto:** académico y colaborativo.
-
-**Objetivo:** aplicar conocimientos de programación, bases de datos, ingeniería de datos, contenedores, control de versiones y servicios cloud mediante el desarrollo de una solución integrada.
-
----
-
-**Smart Fuel Monitoring — De los datos operativos a la información para la toma de decisiones.**
-
----
-
-   
+**Smart Fuel Monitoring · Grupo 13 — Aprender, integrar y transformar datos en información.**
