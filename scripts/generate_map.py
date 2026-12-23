@@ -15,7 +15,7 @@ from branca.element import MacroElement, Template
 
 # Umbrales de demostracion, modificables si el equipo acuerda otros.
 CRITICAL = 20
-WARNING = 50
+WARNING = 80
 COLORS = {"Critico": "#dc2626", "Seguimiento": "#eab308", "Adecuado": "#16a34a", "Sin datos completos": "#808080"}
 
 # Una fila por tanque; conserva los tanques sin medicion valida.
@@ -62,9 +62,9 @@ def tank_status(row):
     if not row["level_pct"]:
         return "Sin datos completos"
     pct = float(row["level_pct"])
-    if pct <= CRITICAL:
+    if pct < CRITICAL:
         return "Critico"
-    if pct <= WARNING:
+    if pct < WARNING:
         return "Seguimiento"
     return "Adecuado"
 
@@ -243,7 +243,7 @@ def main():
     <button type="button" class="sfm-toggle" id="sfm-toggle" aria-expanded="false" aria-controls="sfm-body"><span><strong>Smart Fuel Monitoring</strong><small>{len(stations)} estaciones · {len(rows)} tanques</small><small id="sfm-toggle-label">Ver indicadores</small></span><span aria-hidden="true" id="sfm-toggle-arrow">▴</span></button></div>
     <div class="sfm-body" id="sfm-body"><div style="display:flex;gap:16px;margin-bottom:12px"><div><b style="font-size:25px;color:#003b83">{len(stations)}</b><br>Estaciones</div><div><b style="font-size:25px;color:#003b83">{len(rows)}</b><br>Tanques</div></div>
     <b>Estado de la red</b>{legends}<hr style="margin:11px 0">
-    <details><summary style="cursor:pointer;color:#003b83">Cómo leer el mapa</summary><div class="sfm-small" style="margin-top:6px">Rojo: tanque ≤ {CRITICAL}%<br>Amarillo: tanque ≤ {WARNING}% sin críticos ni datos faltantes.<br>Verde: todos &gt; {WARNING}%<br>Gris: datos incompletos sin crítico conocido.<br>Círculo azul: grupo de estaciones, no estado. Hacé clic para ampliar.</div></details>
+    <details><summary style="cursor:pointer;color:#003b83">Cómo leer el mapa</summary><div class="sfm-small" style="margin-top:6px">Rojo: tanque &lt; {CRITICAL}%<br>Amarillo: tanque desde {CRITICAL}% hasta menos de {WARNING}% sin críticos ni datos faltantes.<br>Verde: todos &ge; {WARNING}%<br>Gris: datos incompletos sin crítico conocido.<br>Círculo azul: grupo de estaciones, no estado. Hacé clic para ampliar.</div></details>
     <hr style="margin:11px 0"><div class="sfm-small">Último registro válido<br><b>{latest_label}</b><br>Datos sintéticos · No monitoreo en vivo.<br>Límite: Georef / IGN.</div></div></div>'''
     mapa.get_root().html.add_child(folium.Element(legend))
     # En celular, el panel empieza plegado y el mapa aprovecha el ancho.
